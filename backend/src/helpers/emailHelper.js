@@ -735,9 +735,12 @@ const enviarNotificacionPedido = async (pedido) => {
     <p><strong>Total:</strong> $${pedido.total}</p>
   `;
 
+  const destinatarios = [destinatarioRestaurante];
+  if (pedido.cliente.email) destinatarios.push(pedido.cliente.email);
+
   await transporter.sendMail({
     from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-    to: [destinatarioRestaurante, pedido.cliente.email],
+    to: destinatarios,
     subject: `Pedido ${pedido.numeroPedido} recibido`,
     html: contenido
   });

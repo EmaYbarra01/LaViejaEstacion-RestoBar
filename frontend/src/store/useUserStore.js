@@ -79,7 +79,8 @@ const useUserStore = create((set, get) => ({
       
       return {
         success: false,
-        message: errorMessage
+        message: errorMessage,
+        status: error.response?.status
       };
     }
   },

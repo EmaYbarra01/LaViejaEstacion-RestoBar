@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import './AccesoEmpleados.css';
 import { useNavigate, Link } from 'react-router-dom';
 import useUserStore from '../store/useUserStore';
@@ -23,15 +23,10 @@ const { login, isLoading, error, clearError, user, isAuthenticated } = useUserSt
 
 // NO redirigir automáticamente - solo en handleSubmit después del login exitoso
 
-// Limpiar errores cuando el usuario empiece a escribir
-useEffect(() => {
-    if (localError) {
-        setLocalError("");
-    }
-    if (error) {
-        clearError();
-    }
-}, [email, password, error, clearError]);
+const clearLoginErrors = () => {
+    setLocalError("");
+    clearError();
+};
 
 const handleSubmit = async (e) => {
     e.preventDefault();
@@ -66,6 +61,10 @@ const handleSubmit = async (e) => {
                 navigate('/', { replace: true });
             }
         } else {
+            if (result.status === 401) {
+                setEmail("");
+                setPassword("");
+            }
             setLocalError(result.message || 'Error en el login');
         }
     } catch (err) {
@@ -94,7 +93,10 @@ const handleSubmit = async (e) => {
                             type="email"
                             placeholder="Email"
                             value={email}
-                            onChange={e => setEmail(e.target.value)}
+                            onChange={e => {
+                                setEmail(e.target.value);
+                                clearLoginErrors();
+                            }}
                             disabled={isLoading}
                             required
                         />
@@ -106,7 +108,10 @@ const handleSubmit = async (e) => {
                             type={showPassword ? "text" : "password"}
                             placeholder="Contraseña"
                             value={password}
-                            onChange={e => setPassword(e.target.value)}
+                            onChange={e => {
+                                setPassword(e.target.value);
+                                clearLoginErrors();
+                            }}
                             disabled={isLoading}
                             required
                         />

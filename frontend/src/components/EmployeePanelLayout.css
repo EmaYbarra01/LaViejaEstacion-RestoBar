@@ -828,7 +828,7 @@
   border-color: rgba(100,47,58,.25) !important;
   background: #fffaf1 !important;
 }
-.employee-page-content button:not(.tab-button):not(.tab-btn):not(.btn-accion):not(.btn-paginacion) {
+.employee-page-content button:not(.tab-button):not(.tab-btn):not(.btn-accion):not(.btn-paginacion):not(.caja-table-card):not(.caja-action-primary):not(.caja-action-secondary):not(.caja-external-order):not(.caja-ready-action) {
   border-color: var(--panel-wine) !important;
 }
 .employee-page-content .create-button,

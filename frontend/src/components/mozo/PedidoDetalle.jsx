@@ -569,7 +569,10 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
           {pedidoActual.productos && pedidoActual.productos.map((item, index) => (
             <div className="producto-item producto-item-detalle" key={item.producto?._id || index}>
               <div className="producto-header">
-                <h3 className="producto-nombre">{item.nombre}</h3>
+                <h3 className="producto-nombre">
+                  {!puedeEditarPedido && `${item.cantidad}x `}
+                  {item.nombre}
+                </h3>
                 <span className="producto-precio">
                   ${formatCurrency(item.precioUnitario * item.cantidad)}
                 </span>
@@ -584,44 +587,46 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
               )}
 
               {/* Controles de cantidad */}
-              <div className="producto-controles">
-                <div className="cantidad-controles">
-                  <button
-                    className="btn-cantidad"
-                    onClick={() => actualizarCantidad(item.producto?._id || item.producto, item.cantidad - 1)}
-                    disabled={!puedeEditarPedido || loading || item.cantidad <= 1}
-                  >
-                    -1
-                  </button>
-                  <span className="cantidad">{item.cantidad}</span>
-                  <button
-                    className="btn-cantidad"
-                    onClick={() => actualizarCantidad(item.producto?._id || item.producto, item.cantidad + 1)}
-                    disabled={!puedeEditarPedido || loading}
-                  >
-                    +1
-                  </button>
-                </div>
+              {puedeEditarPedido && (
+                <div className="producto-controles">
+                  <div className="cantidad-controles">
+                    <button
+                      className="btn-cantidad"
+                      onClick={() => actualizarCantidad(item.producto?._id || item.producto, item.cantidad - 1)}
+                      disabled={loading || item.cantidad <= 1}
+                    >
+                      -1
+                    </button>
+                    <span className="cantidad">{item.cantidad}</span>
+                    <button
+                      className="btn-cantidad"
+                      onClick={() => actualizarCantidad(item.producto?._id || item.producto, item.cantidad + 1)}
+                      disabled={loading}
+                    >
+                      +1
+                    </button>
+                  </div>
 
-                <div className="acciones-producto">
-                  <button
-                    className="btn-accion btn-editar-observacion"
-                    title="Editar pedido"
-                    onClick={() => editarObservacionProducto(item.producto?._id || item.producto)}
-                    disabled={!puedeEditarPedido || loading}
-                  >
-                    ✏️
-                  </button>
-                  <button 
-                    className="btn-accion btn-eliminar" 
-                    title="Eliminar"
-                    onClick={() => eliminarProducto(item.producto?._id || item.producto)}
-                    disabled={!puedeEditarPedido || loading}
-                  >
-                    🗑️
-                  </button>
+                  <div className="acciones-producto">
+                    <button
+                      className="btn-accion btn-editar-observacion"
+                      title="Editar pedido"
+                      onClick={() => editarObservacionProducto(item.producto?._id || item.producto)}
+                      disabled={loading}
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      className="btn-accion btn-eliminar"
+                      title="Eliminar"
+                      onClick={() => eliminarProducto(item.producto?._id || item.producto)}
+                      disabled={loading}
+                    >
+                      🗑️
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           ))}
         </div>
@@ -634,7 +639,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
                 {pedidoActual.estado === 'Listo' && (
                   <button className="footer-btn" onClick={marcarComoEntregado} disabled={isReadOnly || loading}>
                     <span className="btn-icon">✓</span>
-                    <span>Entrega</span>
+                    <span>Entregar pedido</span>
                   </button>
                 )}
 

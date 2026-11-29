@@ -1153,3 +1153,699 @@
   background: #64303a !important;
   border: 1px solid rgba(201, 169, 106, 0.24);
 }
+
+/* Tablero operativo de caja */
+.caja-container {
+  min-height: calc(100vh - 80px);
+  padding: 1.25rem 1.5rem 2rem;
+  background: #f3f4f6;
+}
+
+.employee-page-content > .caja-container {
+  padding: 1.25rem 1.5rem 2rem;
+  background: #f3f4f6 !important;
+}
+
+.employee-content:has(.caja-container) > .employee-content-heading {
+  display: none;
+}
+
+.caja-dashboard-header {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: 1540px;
+  margin: 0 auto 1.25rem;
+  padding: 0;
+  color: #1f2937;
+  background: transparent;
+  box-shadow: none;
+}
+
+.caja-heading,
+.caja-live-summary,
+.caja-actions,
+.caja-section-heading,
+.caja-side-card-heading,
+.caja-side-card-heading h2 {
+  display: flex;
+  align-items: center;
+}
+
+.caja-heading {
+  gap: 2rem;
+}
+
+.caja-heading h1 {
+  margin: 0;
+  color: #1f2937;
+  font-size: 1.7rem;
+}
+
+.caja-heading p {
+  margin: 0.15rem 0 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.caja-live-summary {
+  gap: 1rem;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.caja-live-summary > * {
+  white-space: nowrap;
+}
+
+.caja-live-summary strong {
+  color: #1f2937;
+}
+
+.caja-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.caja-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 230px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: #fff;
+  color: #6b7280;
+}
+
+.caja-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+}
+
+.caja-action-primary,
+.caja-action-secondary {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.caja-action-primary {
+  border-color: #b45309;
+  background: #c65a0a;
+  color: #fff;
+}
+
+.employee-page-content .caja-action-primary {
+  border-color: #b45309 !important;
+  background: #c65a0a !important;
+  color: #fff !important;
+}
+
+.employee-page-content .caja-action-secondary,
+.employee-page-content .caja-external-order {
+  background: #fff !important;
+  color: #374151 !important;
+}
+
+.caja-action-primary:hover,
+.caja-action-secondary:hover {
+  filter: brightness(0.96);
+}
+
+.caja-dashboard-error {
+  max-width: 1540px;
+  margin: 0 auto 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.caja-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 1rem;
+  max-width: 1540px;
+  margin: 0 auto;
+}
+
+.caja-dashboard-main,
+.caja-dashboard-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.caja-zone,
+.caja-side-card {
+  padding: 1rem;
+  border: 1px solid #e1e4e8;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(31, 41, 55, 0.04);
+}
+
+.caja-zone > h2,
+.caja-section-heading h2 {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.82rem;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.caja-tables-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+}
+
+.caja-table-card {
+  display: flex;
+  min-height: 100px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  padding: 0.65rem;
+  border: 1.5px solid #bbdfc8;
+  border-radius: 12px;
+  background: #eaf8ee;
+  color: #1f2937;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.employee-page-content .caja-table-card {
+  border-color: #bbdfc8 !important;
+  background: #eaf8ee !important;
+  color: #1f2937 !important;
+}
+
+.employee-page-content .caja-table-card.estado-ocupada {
+  border-color: #c18b51 !important;
+  background: #fff4e5 !important;
+}
+
+.employee-page-content .caja-table-card.estado-cuenta {
+  border-color: #c87979 !important;
+  background: #fdeaea !important;
+}
+
+.employee-page-content .caja-table-card.estado-reservada {
+  border-color: #c1d5ee !important;
+  background: #edf4ff !important;
+}
+
+.caja-table-card:disabled {
+  cursor: default;
+}
+
+.caja-table-card:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(31, 41, 55, 0.12);
+}
+
+.caja-table-card.estado-ocupada {
+  border-color: #c18b51;
+  background: #fff4e5;
+}
+
+.caja-table-card.estado-cuenta {
+  border-color: #c87979;
+  background: #fdeaea;
+}
+
+.caja-table-card.estado-reservada {
+  border-color: #c1d5ee;
+  background: #edf4ff;
+}
+
+.caja-table-number {
+  font-size: 1.2rem;
+}
+
+.caja-table-total {
+  font-size: 0.95rem;
+}
+
+.caja-table-card > span {
+  color: #6b7280;
+  font-size: 0.76rem;
+}
+
+.caja-table-card > small {
+  padding: 0.13rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(31, 41, 55, 0.07);
+  color: #4b5563;
+  font-size: 0.68rem;
+}
+
+.caja-empty-zone p,
+.caja-empty-inline {
+  margin: 0.8rem 0 0;
+  color: #6b7280;
+  font-size: 0.87rem;
+}
+
+.caja-section-heading {
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.caja-section-heading p {
+  margin: 0.2rem 0 0;
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+
+.caja-count-pill {
+  display: inline-flex;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: #e6f4eb;
+  color: #16834b;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.caja-external-list,
+.caja-all-orders-list,
+.caja-ready-list,
+.caja-reservations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.caja-external-order {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.caja-external-order:hover {
+  border-color: #c65a0a;
+}
+
+.caja-external-order > span,
+.caja-external-order-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.caja-external-order small {
+  color: #6b7280;
+  font-size: 0.76rem;
+}
+
+.caja-external-order-side {
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.caja-side-card-heading {
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.caja-side-card-heading h2 {
+  margin: 0;
+  color: #374151;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.caja-occupancy-card {
+  padding: 0.9rem;
+}
+
+.caja-side-card-heading > span:first-child {
+  color: #6b7280;
+  font-size: 0.76rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+}
+
+.caja-side-card-heading > strong {
+  color: #4b5563;
+  font-size: 0.82rem;
+}
+
+.caja-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.caja-metrics > div {
+  display: flex;
+  min-height: 70px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.55rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #fafafa;
+}
+
+.caja-metrics span {
+  color: #6b7280;
+  font-size: 0.68rem;
+}
+
+.caja-metrics strong {
+  color: #1f2937;
+  font-size: 1.15rem;
+}
+
+.caja-metrics strong small {
+  color: #6b7280;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.caja-open-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+  padding: 0.7rem;
+  border-radius: 9px;
+  background: #fff0e8;
+  color: #374151;
+}
+
+.caja-open-total strong {
+  color: #a64c18;
+}
+
+.caja-ready-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem;
+  border: 1px solid #b8d7c6;
+  border-radius: 10px;
+  background: #eaf7ef;
+}
+
+.caja-ready-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.caja-ready-info strong {
+  overflow: hidden;
+  color: #1f2937;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caja-ready-info span {
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caja-ready-age {
+  color: #9b4545;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.caja-ready-action {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: #13834b;
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.employee-page-content .caja-ready-action {
+  border-color: #13834b !important;
+  background: #13834b !important;
+  color: #fff !important;
+}
+
+.caja-ready-action:hover {
+  background: #0e6b3d;
+}
+
+.caja-reservation {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+.caja-reservation > strong {
+  color: #9a5c35;
+  font-size: 1rem;
+}
+
+.caja-reservation > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.caja-reservation b {
+  overflow: hidden;
+  color: #1f2937;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caja-reservation small {
+  color: #6b7280;
+  font-size: 0.74rem;
+}
+
+.caja-checkout-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(17, 24, 39, 0.58);
+}
+
+.cobro-panel.caja-checkout-dialog {
+  width: min(820px, 100%);
+  max-height: min(92vh, 900px);
+  margin: 0;
+  border-radius: 14px;
+}
+
+.caja-checkout-dialog .pedido-detalle {
+  max-height: calc(92vh - 70px);
+}
+
+.employee-panel-night .caja-container {
+  background: #211b19 !important;
+}
+
+.employee-panel-night .caja-dashboard-header,
+.employee-panel-night .caja-heading h1,
+.employee-panel-night .caja-live-summary strong,
+.employee-panel-night .caja-table-card,
+.employee-panel-night .caja-side-card-heading h2,
+.employee-panel-night .caja-metrics strong,
+.employee-panel-night .caja-reservation b,
+.employee-panel-night .caja-external-order {
+  color: #f3e7cd;
+}
+
+.employee-panel-night .caja-heading p,
+.employee-panel-night .caja-live-summary,
+.employee-panel-night .caja-zone > h2,
+.employee-panel-night .caja-section-heading h2,
+.employee-panel-night .caja-section-heading p,
+.employee-panel-night .caja-side-card-heading > span:first-child,
+.employee-panel-night .caja-metrics span,
+.employee-panel-night .caja-table-card > span,
+.employee-panel-night .caja-table-card > small,
+.employee-panel-night .caja-empty-inline,
+.employee-panel-night .caja-ready-info span,
+.employee-panel-night .caja-reservation small {
+  color: #d9c49a;
+}
+
+.employee-panel-night .caja-zone,
+.employee-panel-night .caja-side-card,
+.employee-panel-night .caja-external-order,
+.employee-panel-night .caja-reservation,
+.employee-panel-night .caja-metrics > div {
+  border-color: rgba(201, 169, 106, 0.24);
+  background: #382a26;
+}
+
+.employee-panel-night .caja-search,
+.employee-panel-night .caja-search input,
+.employee-panel-night .caja-action-secondary {
+  border-color: rgba(201, 169, 106, 0.34);
+  background: #2f2320;
+  color: #f3e7cd;
+}
+
+.employee-panel-night .caja-open-total {
+  background: #4b3027;
+  color: #f3e7cd;
+}
+
+.employee-panel-night .caja-ready-order {
+  border-color: rgba(97, 180, 130, 0.45);
+  background: #293d32;
+}
+
+.employee-panel-night .employee-page-content .caja-table-card {
+  border-color: rgba(201, 169, 106, 0.3) !important;
+  background: #293d32 !important;
+  color: #f3e7cd !important;
+}
+
+.employee-panel-night .employee-page-content .caja-table-card.estado-ocupada {
+  background: #51402d !important;
+}
+
+.employee-panel-night .employee-page-content .caja-table-card.estado-cuenta {
+  background: #4b3027 !important;
+}
+
+.employee-panel-night .employee-page-content .caja-table-card.estado-reservada {
+  background: #2f3b4e !important;
+}
+
+.employee-panel-night .employee-page-content .caja-ready-action {
+  border-color: #13834b !important;
+  background: #13834b !important;
+  color: #fff !important;
+}
+
+@media (max-width: 1100px) {
+  .caja-dashboard {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+
+  .caja-dashboard-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .caja-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 780px) {
+  .caja-container {
+    padding: 1rem 0.75rem 1.5rem;
+  }
+
+  .caja-dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .caja-dashboard-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .caja-occupancy-card {
+    grid-column: 1 / -1;
+  }
+
+  .caja-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .caja-live-summary {
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
+  }
+
+  .caja-tables-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .caja-actions {
+    align-items: stretch;
+  }
+
+  .caja-search {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .caja-dashboard-side {
+    display: flex;
+  }
+
+  .caja-tables-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .caja-table-card {
+    min-height: 92px;
+  }
+}

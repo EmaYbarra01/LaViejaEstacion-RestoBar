@@ -283,7 +283,8 @@
 }
 
 .pedido-accion-finalizar {
-  background: var(--panel-wine);
+  color: #fffaf1;
+  background: #2e7d32;
 }
 
 /* Night mode overrides for kitchen command cards. */
@@ -327,11 +328,11 @@
   color: #241a14 !important;
   background: #c9a96a !important;
 }
-.employee-panel-night .pedido-accion-finalizar {
-  color: #f3e7cd !important;
-  background: #64303a !important;
+.employee-panel-night .employee-page-content button.pedido-accion-finalizar:not(.tab-button):not(.tab-btn) {
+  color: #fffaf1 !important;
+  background: #2e7d32 !important;
 }
-.employee-panel-night .pedido-accion-iniciar {
+.employee-panel-night .employee-page-content button.pedido-accion-iniciar:not(.tab-button):not(.tab-btn) {
   color: #241a14 !important;
   background: #c9a96a !important;
 }
