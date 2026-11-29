@@ -17,6 +17,12 @@ test('públicos: valida contacto, dirección, mesa y cantidades sin aceptar IDs 
  assert.throws(()=>validarPedidoPublico(datos({productos:[{producto:1,cantidad:true}]})),/Cantidad/);
  assert.equal(validarPedidoPublico(datos()).tipoPedido,'Domicilio');
 });
+test('públicos: permite domicilios sin email del cliente',()=>{
+ const pedido=datos();
+ delete pedido.cliente.email;
+ assert.equal(validarPedidoPublico(pedido).cliente.email,'');
+ assert.throws(()=>validarPedidoPublico(datos({cliente:{...datos().cliente,email:'no-es-email'}})),/Email inválido/);
+});
 const enabled=process.env.MYSQL_TESTS==='1';
 let db,publicos,internos,reportes;
 before(async()=>{

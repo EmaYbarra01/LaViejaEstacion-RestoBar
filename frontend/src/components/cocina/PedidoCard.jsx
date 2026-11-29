@@ -132,7 +132,7 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
           onClick={() => onIniciar(pedido._id)}
           disabled={actualizando}
         >
-          {actualizando ? 'Iniciando...' : 'Iniciar'}
+          {actualizando ? 'Iniciando preparación...' : 'Iniciar Preparación'}
         </button>
       )}
       {pedido.estado === 'En Preparación' && (
@@ -142,7 +142,7 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
           onClick={() => onFinalizar(pedido._id)}
           disabled={actualizando}
         >
-          {actualizando ? 'Finalizando...' : 'Comanda finalizada'}
+          {actualizando ? 'Finalizando...' : 'Finalizar Pedido'}
         </button>
       )}
     </div>

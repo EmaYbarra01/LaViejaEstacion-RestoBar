@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 
 const SOCKET_URL = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
@@ -47,28 +47,28 @@ const useSocket = (room = null, rol = null, modulo = null) => {
         console.log('🔌 Socket desconectado');
       }
     };
-  }, [room]);
+  }, [room, rol, modulo]);
 
   // Función para escuchar eventos
-  const on = (event, callback) => {
+  const on = useCallback((event, callback) => {
     if (socketRef.current) {
       socketRef.current.on(event, callback);
     }
-  };
+  }, []);
 
   // Función para dejar de escuchar eventos
-  const off = (event, callback) => {
+  const off = useCallback((event, callback) => {
     if (socketRef.current) {
       socketRef.current.off(event, callback);
     }
-  };
+  }, []);
 
   // Función para emitir eventos
-  const emit = (event, data) => {
+  const emit = useCallback((event, data) => {
     if (socketRef.current) {
       socketRef.current.emit(event, data);
     }
-  };
+  }, []);
 
   return { socket: socketRef.current, on, off, emit };
 };

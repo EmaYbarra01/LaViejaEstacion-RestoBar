@@ -566,6 +566,57 @@
   }
 }
 
+/* Mantener contraste entre texto y superficies del detalle en modo nocturno. */
+.employee-panel-night .employee-page-content .pedido-detalle {
+  color: #f3e7cd !important;
+  border: 1px solid rgba(201, 169, 106, 0.3) !important;
+  background: #241a14 !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-detalle .detalle-header {
+  background: linear-gradient(135deg, #3b2428 0%, #4f222b 58%, #64303a 100%) !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-detalle .detalle-header h2 {
+  color: #fffaf1 !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-detalle .entrega-pedido,
+.employee-panel-night .employee-page-content .pedido-detalle .resumen-financiero,
+.employee-panel-night .employee-page-content .pedido-detalle .productos-lista,
+.employee-panel-night .employee-page-content .pedido-detalle .detalle-footer {
+  color: #f3e7cd !important;
+  border-color: rgba(201, 169, 106, 0.24) !important;
+  background: #2f2320 !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-detalle .producto-item {
+  border-color: rgba(201, 169, 106, 0.2) !important;
+  background: #382a26 !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-detalle p,
+.employee-panel-night .employee-page-content .pedido-detalle span,
+.employee-panel-night .employee-page-content .pedido-detalle strong {
+  color: #f3e7cd !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-detalle .resumen-item .label {
+  color: #d9c49a !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-detalle .producto-precio,
+.employee-panel-night .employee-page-content .pedido-detalle .resumen-item.total .valor {
+  color: #c9a96a !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-detalle .producto-variaciones,
+.employee-panel-night .employee-page-content .pedido-detalle .cantidad-controles {
+  color: #f3e7cd !important;
+  border-color: rgba(201, 169, 106, 0.24) !important;
+  background: #241a14 !important;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .modal-content {

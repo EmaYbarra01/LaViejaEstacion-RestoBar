@@ -1,5 +1,5 @@
 import EntregaPedido from '../components/EntregaPedido';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Swal from 'sweetalert2';
@@ -7,6 +7,7 @@ import useSocket from '../hooks/useSocket';
 import SocketNotification from '../components/SocketNotification';
 import CierreCajaModal from '../components/caja/CierreCajaModal';
 import { formatCurrency } from '../utils/currencyFormatter';
+import useUserStore from '../store/useUserStore';
 import './Caja.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
@@ -17,7 +18,9 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
  */
 const Caja = () => {
   const navigate = useNavigate();
-  const { on, off } = useSocket('caja'); // Conectar a sala de caja
+  const { user } = useUserStore();
+  const { on, off } = useSocket('caja', user?.role || 'Cajero', 'caja');
+  const refreshTimer = useRef(null);
   const [pedidosPendientes, setPedidosPendientes] = useState([]);
   const [pedidoSeleccionado, setPedidoSeleccionado] = useState(null);
   const [metodoPago, setMetodoPago] = useState('Efectivo');
@@ -29,16 +32,41 @@ const Caja = () => {
   const [notification, setNotification] = useState(null);
   const [busqueda, setBusqueda] = useState('');
   const [mostrarCierreCaja, setMostrarCierreCaja] = useState(false);
-  const [, setHistorialPedidos] = useState([]);
+  const [mesas, setMesas] = useState([]);
+  const [reservas, setReservas] = useState([]);
+  const [dashboardError, setDashboardError] = useState(null);
+  const [horaActual, setHoraActual] = useState(new Date());
+  const [mostrarPedidosPendientes, setMostrarPedidosPendientes] = useState(false);
+
   useEffect(() => {
     cargarPedidosPendientes();
+    cargarDatosSalon();
+    const interval = setInterval(() => {
+      cargarPedidosPendientes();
+      cargarDatosSalon();
+      setHoraActual(new Date());
+    }, 30000);
+    const clockInterval = setInterval(() => setHoraActual(new Date()), 1000);
+    return () => {
+      clearInterval(interval);
+      clearInterval(clockInterval);
+    };
   }, []);
 
   // Escuchar eventos Socket.io para actualizaciones en tiempo real
   useEffect(() => {
+    const programarRefresco = () => {
+      clearTimeout(refreshTimer.current);
+      refreshTimer.current = setTimeout(() => {
+        refreshTimer.current = null;
+        cargarPedidosPendientes();
+        cargarDatosSalon();
+      }, 100);
+    };
+
     const handlePedidoListo = (data) => {
       console.log('🔔 Nuevo pedido listo para cobrar:', data);
-      cargarPedidosPendientes();
+      programarRefresco();
       setNotification({
         message: `Pedido #${data.pedido?.numeroPedido || ''} listo para cobrar`,
         type: 'success'
@@ -48,27 +76,28 @@ const Caja = () => {
 
     const handlePedidoActualizado = () => {
       console.log('🔄 Pedido actualizado, recargando lista...');
-      cargarPedidosPendientes();
+      programarRefresco();
     };
 
-    const handleNuevoPedido = (data) => {
-      console.log('🔔 Nuevo pedido creado:', data);
-      cargarPedidosPendientes();
+    const handleNuevoPedidoOnline = (data) => {
+      console.log('🔔 Nuevo pedido online:', data);
+      programarRefresco();
       setNotification({
-        message: `Nuevo pedido creado: Mesa ${data.pedido?.numeroMesa || 'N/A'}`,
-        type: 'info'
+        message: `Nuevo pedido de cliente #${data.pedido?.numeroPedido || ''}`,
+        type: 'success'
       });
       setTimeout(() => setNotification(null), 4000);
     };
 
     on('pedido-listo', handlePedidoListo);
     on('pedido-actualizado', handlePedidoActualizado);
-    on('nuevo-pedido-cocina', handleNuevoPedido);
+    on('nuevo-pedido-online', handleNuevoPedidoOnline);
 
     return () => {
       off('pedido-listo', handlePedidoListo);
       off('pedido-actualizado', handlePedidoActualizado);
-      off('nuevo-pedido-cocina', handleNuevoPedido);
+      off('nuevo-pedido-online', handleNuevoPedidoOnline);
+      clearTimeout(refreshTimer.current);
     };
   }, [on, off]);
 
@@ -91,33 +120,32 @@ const Caja = () => {
     }
   };
 
-  const CargarHistorialPedidos = async () => {
-    try {
-      const token = localStorage.getItem('token');
+  const cargarDatosSalon = async () => {
+    const token = localStorage.getItem('token');
+    const headers = { Authorization: `Bearer ${token}` };
+    const hoy = new Date();
+    const fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+    const [mesasResult, reservasResult] = await Promise.allSettled([
+      axios.get(`${API_URL}/mesas`, { headers }),
+      axios.get(`${API_URL}/reservas/fecha/${fecha}`, { headers })
+    ]);
+    const errores = [];
 
-      const response = await axios.get(`${API_URL}/pedidos`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      const historial = (response.data || [])
-        .filter((pedido) => ['Pendiente', 'Entregado', 'Cobrado'].includes(pedido.estado))
-        .sort((a, b) => {
-          const fechaA = new Date(a.fechaCobrado || a.fechaActualizacion || a.fechaCreacion);
-          const fechaB = new Date(b.fechaCobrado || b.fechaActualizacion || b.fechaCreacion);
-          return fechaB - fechaA;
-        })
-        .slice(0, 15);
-
-      setHistorialPedidos(historial);
-    } catch (err) {
-      console.error('Error al cargar historial de pedidos:', err);
-      setHistorialPedidos([]);
+    if (mesasResult.status === 'fulfilled' && Array.isArray(mesasResult.value.data)) {
+      setMesas(mesasResult.value.data);
+    } else {
+      console.error('Error al cargar las mesas:', mesasResult.status === 'rejected' ? mesasResult.reason : 'Respuesta inválida');
+      errores.push('mesas');
     }
-  };
 
-  const ObtenerEstadoVisible = (estado) => {
-    if (estado === 'Cobrado') return 'Pagada';
-    return estado;
+    if (reservasResult.status === 'fulfilled' && Array.isArray(reservasResult.value.data?.reservas)) {
+      setReservas(reservasResult.value.data.reservas);
+    } else {
+      console.error('Error al cargar las reservas:', reservasResult.status === 'rejected' ? reservasResult.reason : 'Respuesta inválida');
+      errores.push('reservas');
+    }
+
+    setDashboardError(errores.length ? `No se pudieron actualizar ${errores.join(' y ')}.` : null);
   };
 
   const seleccionarPedido = (pedido) => {
@@ -244,6 +272,8 @@ const Caja = () => {
 
     const valoresGenerales = [
       pedido.numeroPedido,
+      pedido.tipoPedido,
+      pedido.cliente?.nombre,
       pedido.nombreMozo,
       pedido.mozo?.nombre,
       pedido.mozo?.apellido
@@ -255,6 +285,50 @@ const Caja = () => {
       || numeroMesa === terminoMesa
       || numeroMesa.includes(terminoMesa);
   });
+
+  const pedidosExternos = pedidosFiltrados.filter((pedido) => pedido.tipoPedido !== 'Local');
+  const pedidosListos = pedidosFiltrados.filter((pedido) => pedido.estado === 'Listo');
+  const mesasOcupadas = mesas.filter((mesa) => mesa.estado === 'Ocupada').length;
+  const mesasLibres = mesas.filter((mesa) => mesa.estado === 'Libre').length;
+  const totalAbierto = pedidosPendientes.reduce((total, pedido) => total + Number(pedido.subtotal || 0), 0);
+  const reservasProximas = reservas
+    .filter((reserva) => ['Pendiente', 'Confirmada'].includes(reserva.estado))
+    .map((reserva) => {
+      const [horas, minutos] = String(reserva.hora || '').split(':').map(Number);
+      const minutosHasta = horas * 60 + minutos - (horaActual.getHours() * 60 + horaActual.getMinutes());
+      return { ...reserva, minutosHasta };
+    })
+    .filter((reserva) => reserva.minutosHasta >= 0 && reserva.minutosHasta <= 60)
+    .sort((a, b) => a.minutosHasta - b.minutosHasta)
+    .slice(0, 4);
+  const obtenerPedidosMesa = (mesa) => pedidosPendientes.filter((pedido) =>
+    pedido.tipoPedido === 'Local'
+      && String(pedido.numeroMesa ?? pedido.mesa?.numero ?? '') === String(mesa.numero)
+  );
+  const mesasFiltradas = mesas.filter((mesa) => {
+    if (!terminoBusqueda) return true;
+    const numeroMesa = normalizarBusqueda(mesa.numero);
+    const ubicacion = normalizarBusqueda(mesa.ubicacion);
+    const coincideMesa = numeroMesa.includes(terminoMesa) || ubicacion.includes(terminoBusqueda);
+    const coincidePedido = obtenerPedidosMesa(mesa).some((pedido) => [
+      pedido.numeroPedido,
+      pedido.nombreMozo,
+      pedido.mozo?.nombre,
+      pedido.mozo?.apellido
+    ].some((valor) => normalizarBusqueda(valor).includes(terminoBusqueda)));
+    return coincideMesa || coincidePedido;
+  });
+  const zonasMesas = [...new Set(mesasFiltradas.map((mesa) => {
+    const ubicacion = String(mesa.ubicacion || '').toLowerCase();
+    if (ubicacion.includes('vereda')) return 'Vereda';
+    if (ubicacion.includes('sal')) return 'Salón';
+    return mesa.ubicacion || 'Salón';
+  }))];
+  const mostrarEdad = (fecha) => {
+    if (!fecha) return '—';
+    const minutos = Math.max(0, Math.floor((horaActual.getTime() - new Date(fecha).getTime()) / 60000));
+    return `${minutos} min`;
+  };
 
   if (mostrarTicket && ticketData) {
     return (
@@ -368,112 +442,246 @@ const Caja = () => {
 
   return (
     <div className="caja-container">
-      {/* Header */}
-      <div className="caja-header">
-        <div className="header-left">
-          <button className="btn-back" onClick={() => navigate(-1)}>
-            ←
-          </button>
-          <h1>Caja - Cobros</h1>
-        </div>
-        <div className="header-right">
-          <div className="header-stats">
-            <div className="stat-item">
-              <span className="stat-label">Pendientes</span>
-              <span className="stat-value">{pedidosPendientes.length}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Total</span>
-              <span className="stat-value">
-                ${formatCurrency(pedidosPendientes.reduce((sum, p) => sum + p.subtotal, 0))}
-              </span>
-            </div>
+      <header className="caja-dashboard-header">
+        <div className="caja-heading">
+          <div>
+            <h1>Salón</h1>
+            <p>Gestión de mesas y cobros</p>
           </div>
+          <div className="caja-live-summary">
+            <span>{horaActual.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</span>
+            <span>{mesasOcupadas} de {mesas.length} mesas ocupadas</span>
+            <strong>Abierto: ${formatCurrency(totalAbierto)}</strong>
+          </div>
+        </div>
+        <div className="caja-actions">
+          <label className="caja-search">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              placeholder="Buscar pedido, mesa o mozo..."
+              value={busqueda}
+              onChange={(event) => setBusqueda(event.target.value)}
+              aria-label="Buscar pedido, mesa o mozo"
+            />
+          </label>
           <button
-            className="btn-cierre-caja"
+            className="caja-action-secondary"
+            type="button"
+            onClick={() => setMostrarPedidosPendientes((mostrar) => !mostrar)}
+            aria-expanded={mostrarPedidosPendientes}
+          >
+            {mostrarPedidosPendientes ? 'Ocultar pedidos' : `Pedidos pendientes · ${pedidosPendientes.length}`}
+          </button>
+          <button
+            className="caja-action-secondary"
             onClick={() => navigate('/caja/historial-cierres')}
             title="Consultar cierres registrados"
           >
             Historial de cierres
           </button>
-          <button 
-            className="btn-cierre-caja"
-            onClick={() => setMostrarCierreCaja(true)}
-            title="Realizar cierre de caja"
-          >
-            💰 Cierre de Caja
+          <button className="caja-action-primary" onClick={() => setMostrarCierreCaja(true)}>
+            Cierre de caja
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Barra de búsqueda */}
-      <div className="caja-toolbar">
-        <div className="search-container">
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Buscar por pedido, mesa o mozo..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
-        </div>
-      </div>
+      {dashboardError && <p className="caja-dashboard-error" role="alert">{dashboardError}</p>}
 
-      <div className="caja-content">
-        {/* Panel izquierdo: Lista de pedidos */}
-        <div className="pedidos-panel">
-          <div className="panel-header">
-            <h2>Pedidos Pendientes de Cobro</h2>
-            
-          </div>
-
-          {loading && pedidosPendientes.length === 0 ? (
-            <div className="loading-state">
-              <div className="spinner"></div>
-              <p>Cargando pedidos...</p>
-            </div>
-          ) : pedidosFiltrados.length === 0 ? (
-            <div className="empty-state">
-              <p>📋 No hay pedidos pendientes de cobro</p>
-            </div>
-          ) : (
-            <div className="pedidos-lista">
-              {pedidosFiltrados.map((pedido) => (
-                <div
-                  key={pedido._id}
-                  className={`pedido-item ${pedidoSeleccionado?._id === pedido._id ? 'selected' : ''}`}
-                  onClick={() => seleccionarPedido(pedido)}
-                >
-                  <div className="pedido-item-header">
-                    <span className="pedido-numero">{pedido.numeroPedido}</span>
-                    <span className={`pedido-estado estado-${pedido.estado.toLowerCase().replace(' ', '-')}`}>
-                      {pedido.estado}
-                    </span>
-                  </div>
-
-                  <div className="pedido-item-info">
-                    <p><strong>Entrega:</strong> {pedido.tipoPedido === 'Domicilio' ? 'Domicilio' : `Mesa ${pedido.numeroMesa}`}</p>
-                    <p><strong>Mozo:</strong> {pedido.nombreMozo}</p>
-                    <p><strong>Productos:</strong> {pedido.productos.length} items</p>
-                  </div>
-
-                  <div className="pedido-item-footer">
-                    <span className="pedido-hora">
-                      {new Date(pedido.fechaListo || pedido.fechaCreacion).toLocaleTimeString('es-AR', {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </span>
-                     <span className="pedido-total">${formatCurrency(pedido.subtotal)}</span>
-                  </div>
+      <div className="caja-dashboard">
+        <main className="caja-dashboard-main">
+          {zonasMesas.map((zona) => {
+            const mesasZona = mesasFiltradas.filter((mesa) => {
+              const ubicacion = String(mesa.ubicacion || '').toLowerCase();
+              const grupo = ubicacion.includes('vereda') ? 'Vereda' : ubicacion.includes('sal') ? 'Salón' : mesa.ubicacion || 'Salón';
+              return grupo === zona;
+            });
+            return (
+              <section className="caja-zone" key={zona}>
+                <h2>{zona}</h2>
+                <div className="caja-tables-grid">
+                  {mesasZona.map((mesa) => {
+                    const pedidosMesa = obtenerPedidosMesa(mesa);
+                    const pedido = pedidosMesa.find((item) => item.estado === 'Entregado') || pedidosMesa[0];
+                    const cuentaLista = pedidosMesa.some((item) => item.estado === 'Entregado');
+                    const mesaOcupada = mesa.estado === 'Ocupada' || pedidosMesa.length > 0;
+                    const estado = cuentaLista ? 'cuenta' : mesaOcupada ? 'ocupada' : mesa.estado === 'Reservada' ? 'reservada' : 'libre';
+                    const totalMesa = pedidosMesa.reduce((total, item) => total + Number(item.subtotal || 0), 0);
+                    return (
+                      <button
+                        type="button"
+                        key={mesa._id || mesa.id || mesa.numero}
+                        className={`caja-table-card estado-${estado}`}
+                        onClick={() => pedido && seleccionarPedido(pedido)}
+                        disabled={!pedido}
+                        aria-label={`Mesa ${mesa.numero}, ${mesa.estado}${pedido ? ', abrir pedido ' + pedido.numeroPedido : ''}`}
+                      >
+                        <strong className="caja-table-number">{mesa.numero}</strong>
+                        {mesaOcupada ? (
+                          <>
+                            <strong className="caja-table-total">${formatCurrency(totalMesa)}</strong>
+                            <span>{pedidosMesa.length} {pedidosMesa.length === 1 ? 'pedido' : 'pedidos'} · {pedido?.nombreMozo || 'Sin mozo'}</span>
+                            <small className="caja-table-badge">{cuentaLista ? 'Listo para cobrar' : pedido?.estado || 'Ocupada'}</small>
+                          </>
+                        ) : mesa.estado === 'Reservada' ? (
+                          <span>Reservada</span>
+                        ) : (
+                          <span>{mesa.capacidad} {mesa.capacidad === 1 ? 'lugar' : 'lugares'}</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
+              </section>
+            );
+          })}
+          {mesasFiltradas.length === 0 && (
+            <section className="caja-zone caja-empty-zone">
+              <h2>Salón</h2>
+              <p>{loading ? 'Cargando mesas...' : mesas.length ? 'No se encontraron mesas para esa búsqueda.' : 'No hay mesas registradas para mostrar.'}</p>
+            </section>
           )}
-        </div>
 
-        {/* Panel derecho: Detalle y cobro */}
-        <div className="cobro-panel">
+          <section className="caja-zone caja-external-orders">
+            <div className="caja-section-heading">
+              <div>
+                <h2>Para llevar y delivery</h2>
+                <p>Pedidos externos pendientes de cobro</p>
+              </div>
+              <span className="caja-count-pill">{pedidosExternos.length}</span>
+            </div>
+            {pedidosExternos.length === 0 ? (
+              <p className="caja-empty-inline">No hay pedidos externos pendientes.</p>
+            ) : (
+              <div className="caja-external-list">
+                {pedidosExternos.slice(0, 5).map((pedido) => (
+                  <button
+                    type="button"
+                    className="caja-external-order"
+                    key={pedido._id}
+                    onClick={() => seleccionarPedido(pedido)}
+                  >
+                    <span>
+                      <strong>#{pedido.numeroPedido} · {pedido.cliente?.nombre || pedido.tipoPedido}</strong>
+                      <small>{pedido.tipoPedido === 'Domicilio' ? 'Delivery' : 'Para llevar'} · {pedido.productos?.length || 0} productos</small>
+                    </span>
+                    <span className="caja-external-order-side">
+                      <strong>${formatCurrency(pedido.subtotal)}</strong>
+                      <small>{pedido.estado}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {mostrarPedidosPendientes && (
+            <section className="caja-zone">
+              <div className="caja-section-heading">
+                <h2>Todos los pedidos pendientes</h2>
+                <span className="caja-count-pill">{pedidosFiltrados.length}</span>
+              </div>
+              {pedidosFiltrados.length === 0 ? (
+                <p className="caja-empty-inline">No hay pedidos que coincidan con la búsqueda.</p>
+              ) : (
+                <div className="caja-all-orders-list">
+                  {pedidosFiltrados.map((pedido) => (
+                    <button
+                      type="button"
+                      className="caja-external-order"
+                      key={pedido._id}
+                      onClick={() => seleccionarPedido(pedido)}
+                    >
+                      <span>
+                        <strong>#{pedido.numeroPedido} · {pedido.tipoPedido === 'Local' ? `Mesa ${pedido.numeroMesa}` : pedido.tipoPedido}</strong>
+                        <small>{pedido.nombreMozo || pedido.cliente?.nombre || 'Sin responsable'} · {pedido.estado}</small>
+                      </span>
+                      <span className="caja-external-order-side">
+                        <strong>${formatCurrency(pedido.subtotal)}</strong>
+                        <small>{pedido.productos?.length || 0} productos</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </main>
+
+        <aside className="caja-dashboard-side">
+          <section className="caja-side-card caja-occupancy-card">
+            <div className="caja-side-card-heading">
+              <span>AHORA EN EL LOCAL</span>
+              <strong>{horaActual.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</strong>
+            </div>
+            <div className="caja-metrics">
+              <div><span>Mesas ocupadas</span><strong>{mesasOcupadas}<small> de {mesas.length}</small></strong></div>
+              <div><span>Mesas libres</span><strong>{mesasLibres}</strong></div>
+              <div><span>Pedidos activos</span><strong>{pedidosPendientes.length}</strong></div>
+            </div>
+            <div className="caja-open-total"><span>Total abierto</span><strong>${formatCurrency(totalAbierto)}</strong></div>
+          </section>
+
+          <section className="caja-side-card">
+            <div className="caja-side-card-heading">
+              <h2>Listos para servir</h2>
+              <span className="caja-count-pill">{pedidosListos.length}</span>
+            </div>
+            {pedidosListos.length === 0 ? (
+              <p className="caja-empty-inline">No hay pedidos listos en este momento.</p>
+            ) : (
+              <div className="caja-ready-list">
+                {pedidosListos.slice(0, 5).map((pedido) => (
+                  <article className="caja-ready-order" key={pedido._id}>
+                    <div className="caja-ready-info">
+                      <strong>{pedido.tipoPedido === 'Local' ? `Mesa ${pedido.numeroMesa}` : `${pedido.tipoPedido} #${pedido.numeroPedido}`}</strong>
+                      <span>{pedido.productos?.length || 0} productos: {pedido.productos?.slice(0, 2).map((producto) => producto.nombre).join(', ') || 'Pedido listo'}</span>
+                    </div>
+                    <span className="caja-ready-age">{mostrarEdad(pedido.fechaListo || pedido.fechaCreacion)}</span>
+                    <button
+                      type="button"
+                      className="caja-ready-action"
+                      onClick={() => seleccionarPedido(pedido)}
+                      aria-label={`Abrir pedido ${pedido.numeroPedido} para cobrar`}
+                      title="Abrir pedido para cobrar"
+                    >
+                      ✓
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="caja-side-card">
+            <div className="caja-side-card-heading">
+              <h2>Reservas en la próxima hora</h2>
+              <span className="caja-count-pill">{reservasProximas.length}</span>
+            </div>
+            {reservasProximas.length === 0 ? (
+              <p className="caja-empty-inline">No hay reservas próximas.</p>
+            ) : (
+              <div className="caja-reservations-list">
+                {reservasProximas.map((reserva) => (
+                  <article className="caja-reservation" key={reserva._id}>
+                    <strong>{reserva.hora}</strong>
+                    <span>
+                      <b>{reserva.cliente}</b>
+                      <small>{reserva.comensales} {reserva.comensales === 1 ? 'persona' : 'personas'} · {reserva.minutosHasta === 0 ? 'Ahora' : `en ${reserva.minutosHasta} min`}</small>
+                    </span>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </aside>
+      </div>
+
+      {pedidoSeleccionado && (
+        <div className="caja-checkout-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setPedidoSeleccionado(null);
+        }}>
+          <div className="cobro-panel caja-checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="caja-checkout-title">
           {!pedidoSeleccionado ? (
             <div className="panel-placeholder">
               <div className="placeholder-icon">💰</div>
@@ -483,7 +691,7 @@ const Caja = () => {
           ) : (
             <>
               <div className="panel-header">
-                <h2>Detalle del Pedido</h2>
+                <h2 id="caja-checkout-title">Detalle del Pedido</h2>
                 <button 
                   className="btn-close" 
                   onClick={() => setPedidoSeleccionado(null)}
@@ -626,8 +834,9 @@ const Caja = () => {
               </div>
             </>
           )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Notificación Socket.io */}
       {notification && (

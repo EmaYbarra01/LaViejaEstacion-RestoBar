@@ -95,7 +95,6 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
     numeroMesa: mesaNumero || '',
     nombre: '',
     telefono: '',
-    email: '',
     direccion: '',
     referencia: '',
     metodoPago: 'Efectivo'
@@ -273,7 +272,6 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
         cliente: {
           nombre: datosEntrega.nombre,
           telefono: datosEntrega.telefono,
-          email: datosEntrega.email,
           direccion: datosEntrega.direccion,
           referencia: datosEntrega.referencia
         },
@@ -558,7 +556,7 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
                 </div>
                 <p className="pd-help">Revisá los datos y enviá el pedido directamente al restaurante.</p>
                 <button type="button" className="pd-btn pd-btn-full" onClick={() => setCheckoutAbierto(true)}>
-                  Enviar pedido
+                  {datosEntrega.tipoPedido === 'Local' ? 'Mi Pedido' : 'Enviar pedido'}
                 </button>
               </>
             )}
@@ -573,8 +571,10 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
             <button type="button" className="pd-close" onClick={() => setCheckoutAbierto(false)} aria-label="Cerrar datos del pedido">
               <FaTimes />
             </button>
-            <span className="pd-kicker">Enviar pedido</span>
-            <h2 id="checkout-dialog-title">¿Dónde lo recibís?</h2>
+            <span className="pd-kicker">{datosEntrega.tipoPedido === 'Local' ? 'Mi Pedido' : 'Enviar pedido'}</span>
+            <h2 id="checkout-dialog-title">
+              {datosEntrega.tipoPedido === 'Local' ? 'Pedido en Local' : '¿Dónde lo recibís?'}
+            </h2>
             <div className="pd-delivery">
               {['Local', 'Domicilio'].map((tipo) => (
                 <button
@@ -592,7 +592,6 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
             {datosEntrega.tipoPedido === 'Domicilio' && (
               <>
                 <label className="pd-label">Teléfono / WhatsApp<input className="pd-field" required value={datosEntrega.telefono} onChange={(event) => setDatosEntrega({ ...datosEntrega, telefono: event.target.value })} /></label>
-                <label className="pd-label">Email<input className="pd-field" required type="email" value={datosEntrega.email} onChange={(event) => setDatosEntrega({ ...datosEntrega, email: event.target.value })} /></label>
                 <label className="pd-label">Dirección<input className="pd-field" required value={datosEntrega.direccion} onChange={(event) => setDatosEntrega({ ...datosEntrega, direccion: event.target.value })} /></label>
                 <label className="pd-label">Referencia<input className="pd-field" value={datosEntrega.referencia} onChange={(event) => setDatosEntrega({ ...datosEntrega, referencia: event.target.value })} /></label>
               </>
@@ -610,14 +609,12 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
                 />
               </label>
             )}
-            {datosEntrega.tipoPedido === 'Domicilio' && (
-              <label className="pd-label">Forma de pago
-                <select className="pd-field" value={datosEntrega.metodoPago} onChange={(event) => setDatosEntrega({ ...datosEntrega, metodoPago: event.target.value })}>
-                  <option value="Efectivo">Efectivo</option>
-                  <option value="Transferencia">Transferencia</option>
-                </select>
-              </label>
-            )}
+            <label className="pd-label" htmlFor="metodo-pago">Forma de pago
+              <select id="metodo-pago" className="pd-field" value={datosEntrega.metodoPago} onChange={(event) => setDatosEntrega({ ...datosEntrega, metodoPago: event.target.value })} required>
+                <option value="Efectivo">Efectivo</option>
+                <option value="Transferencia">Transferencia</option>
+              </select>
+            </label>
             <button disabled={enviandoPedido} type="submit" className="pd-btn pd-btn-full">
               {enviandoPedido ? 'Enviando...' : 'Confirmar pedido'}
             </button>

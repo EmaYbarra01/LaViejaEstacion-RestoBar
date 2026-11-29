@@ -13,7 +13,7 @@ export function validarPedidoPublico(body) {
   const cliente={
     nombre:texto(body.cliente.nombre,100,'Nombre del cliente',true),
     telefono:texto(body.cliente.telefono??'',40,'Teléfono',!esLocal),
-    email:texto(body.cliente.email??'',254,'Email',!esLocal).toLowerCase(),
+    email:texto(body.cliente.email??'',254,'Email').toLowerCase(),
     direccion:texto(body.cliente.direccion??'',255,'Dirección',body.tipoPedido==='Domicilio'),
     referencia:texto(body.cliente.referencia??'',255,'Referencia')
   };
