@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
-import { FaSearch, FaEdit, FaCheckCircle, FaTimes, FaTimesCircle, FaClock, FaCalendarAlt, FaUsers, FaTable } from 'react-icons/fa';
+import { FaSearch, FaEdit, FaCheckCircle, FaTimes, FaTimesCircle, FaClock, FaCalendarAlt, FaUsers, FaTable, FaWhatsapp } from 'react-icons/fa';
+import { crearEnlaceConfirmacionWhatsApp } from '../utils/whatsapp';
 import './AdminReservas.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api';
@@ -252,7 +253,9 @@ const AdminReservas = () => {
           html: `
             <div style="text-align: left;">
               <p><strong>Mesa asignada:</strong> Mesa ${response.data.reserva.numeroMesa}</p>
-              <p>📧 Se enviará un email al cliente con los detalles de la mesa asignada.</p>
+              <p>${response.data.reserva.estado === 'Confirmada'
+                ? 'Si necesitás actualizar al cliente, usá “Reenviar confirmación por WhatsApp”.'
+                : 'Cuando confirmes la reserva, podrás preparar y enviar los detalles por WhatsApp.'}</p>
             </div>
           `,
           confirmButtonColor: '#667eea',
@@ -281,12 +284,51 @@ const AdminReservas = () => {
     }
   };
 
+  const formatearFecha = (fecha) => {
+    return new Date(typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? `${fecha}T12:00:00` : fecha).toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  };
+
+  const mostrarEnlaceWhatsApp = (url) => Swal.fire({
+    icon: 'info',
+    title: 'Confirmación lista',
+    html: '<p>La reserva está confirmada. Abrí WhatsApp y presioná <strong>Enviar</strong> para mandar el mensaje.</p>',
+    footer: `<a href="${url}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>`,
+    confirmButtonText: 'Cerrar',
+    confirmButtonColor: '#667eea'
+  });
+
+  const handleReenviarWhatsApp = async (reserva) => {
+    try {
+      const url = crearEnlaceConfirmacionWhatsApp(reserva, formatearFecha);
+      const ventanaWhatsApp = window.open(url, '_blank');
+
+      if (ventanaWhatsApp) {
+        ventanaWhatsApp.opener = null;
+      } else {
+        await mostrarEnlaceWhatsApp(url);
+      }
+    } catch (err) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'No se pudo preparar WhatsApp',
+        text: err.message,
+        confirmButtonColor: '#667eea'
+      });
+    }
+  };
+
   // Cambiar estado de reserva
   const handleCambiarEstado = async (id, nuevoEstado) => {
     // Confirmar cambio de estado
     const confirmResult = await Swal.fire({
       title: `¿Cambiar estado a ${nuevoEstado}?`,
-      text: 'El cliente recibirá una notificación por email',
+      text: nuevoEstado === 'Confirmada'
+        ? 'Primero se guardará la confirmación en MySQL. Después se abrirá WhatsApp con el mensaje preparado; deberás presionar Enviar.'
+        : 'El estado de la reserva se actualizará en el sistema.',
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#667eea',
@@ -297,9 +339,16 @@ const AdminReservas = () => {
 
     if (!confirmResult.isConfirmed) return;
 
+    let ventanaWhatsApp = null;
+    let reservaConfirmada = null;
     try {
       if (nuevoEstado === 'Confirmada') {
-        await axios.patch(`${API_URL}/reservas/${id}/confirmar`);
+        ventanaWhatsApp = window.open('about:blank', '_blank');
+        const response = await axios.patch(`${API_URL}/reservas/${id}/confirmar`);
+        if (!response.data?.success) {
+          throw new Error(response.data?.mensaje || 'El servidor no confirmó la reserva.');
+        }
+        reservaConfirmada = response.data.reserva;
       } else if (nuevoEstado === 'Completada') {
         await axios.patch(`${API_URL}/reservas/${id}/completar`);
       } else {
@@ -308,6 +357,49 @@ const AdminReservas = () => {
       
       fetchReservas();
       
+      if (nuevoEstado === 'Confirmada') {
+        let url;
+
+        try {
+          if (!reservaConfirmada) {
+            throw new Error('No se recibieron los datos de la reserva confirmada para preparar el mensaje.');
+          }
+          url = crearEnlaceConfirmacionWhatsApp(reservaConfirmada, formatearFecha);
+        } catch (error) {
+          if (ventanaWhatsApp && !ventanaWhatsApp.closed) ventanaWhatsApp.close();
+          await Swal.fire({
+            icon: 'warning',
+            title: 'Reserva confirmada; revisá el teléfono',
+            text: `La reserva quedó confirmada en MySQL, pero no se pudo preparar el mensaje de WhatsApp. ${error.message}`,
+            confirmButtonColor: '#667eea'
+          });
+          return;
+        }
+
+        if (ventanaWhatsApp && !ventanaWhatsApp.closed) {
+          try {
+            ventanaWhatsApp.opener = null;
+            ventanaWhatsApp.location.replace(url);
+          } catch (error) {
+            console.warn('[ADMIN RESERVAS] No se pudo abrir WhatsApp automáticamente:', error);
+            if (!ventanaWhatsApp.closed) ventanaWhatsApp.close();
+            await mostrarEnlaceWhatsApp(url);
+            return;
+          }
+        } else {
+          await mostrarEnlaceWhatsApp(url);
+          return;
+        }
+
+        await Swal.fire({
+          icon: 'success',
+          title: '¡Reserva confirmada!',
+          text: 'WhatsApp se abrió con el mensaje preparado. Revisalo y presioná Enviar.',
+          confirmButtonColor: '#667eea'
+        });
+        return;
+      }
+
       // Mostrar alerta de éxito
       await Swal.fire({
         icon: 'success',
@@ -315,7 +407,6 @@ const AdminReservas = () => {
         html: `
           <div style="text-align: center;">
             <p>La reserva fue marcada como <strong>${nuevoEstado}</strong></p>
-            ${nuevoEstado === 'Confirmada' ? '<p>📧 Se envió un email de confirmación al cliente</p>' : ''}
             ${nuevoEstado === 'Completada' ? '<p>✅ La reserva fue completada exitosamente</p>' : ''}
           </div>
         `,
@@ -324,24 +415,16 @@ const AdminReservas = () => {
         showConfirmButton: false
       });
     } catch (err) {
+      if (ventanaWhatsApp && !ventanaWhatsApp.closed) ventanaWhatsApp.close();
       console.error('Error al cambiar estado:', err);
       
       await Swal.fire({
         icon: 'error',
         title: 'Error',
-        text: 'No se pudo cambiar el estado de la reserva',
+        text: err.response?.data?.mensaje || err.message || 'No se pudo cambiar el estado de la reserva',
         confirmButtonColor: '#3085d6'
       });
     }
-  };
-
-  // Formatear fecha
-  const formatearFecha = (fecha) => {
-    return new Date(typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? `${fecha}T12:00:00` : fecha).toLocaleDateString('es-AR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
   };
 
   // Badge de estado
@@ -493,13 +576,24 @@ const AdminReservas = () => {
                           </button>
                         )}
                         {reserva.estado === 'Confirmada' && (
-                          <button
-                            className="btn-accion completar"
-                            onClick={() => handleCambiarEstado(reserva._id, 'Completada')}
-                            title="Marcar como completada"
-                          >
-                            <FaCheckCircle />
-                          </button>
+                          <>
+                            <button
+                              className="btn-accion whatsapp"
+                              onClick={() => handleReenviarWhatsApp(reserva)}
+                              title="Reenviar confirmación por WhatsApp"
+                            >
+                              <FaWhatsapp aria-hidden="true" />
+                              <span>Reenviar confirmación por WhatsApp</span>
+                            </button>
+                            <button
+                              className="btn-accion completar"
+                              onClick={() => handleCambiarEstado(reserva._id, 'Completada')}
+                              title="Marcar como completada"
+                              aria-label="Marcar como completada"
+                            >
+                              <FaCheckCircle />
+                            </button>
+                          </>
                         )}
                         <button
                           className="btn-accion editar"

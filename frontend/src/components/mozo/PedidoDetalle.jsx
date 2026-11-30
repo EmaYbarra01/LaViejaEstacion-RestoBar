@@ -614,7 +614,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
                       onClick={() => editarObservacionProducto(item.producto?._id || item.producto)}
                       disabled={loading}
                     >
-                      ✏️
+                      Editar
                     </button>
                     <button
                       className="btn-accion btn-eliminar"
@@ -622,7 +622,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
                       onClick={() => eliminarProducto(item.producto?._id || item.producto)}
                       disabled={loading}
                     >
-                      🗑️
+                      Eliminar
                     </button>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { FaCheck, FaUser } from 'react-icons/fa';
 import './PedidoCard.css';
 
 /**
@@ -7,16 +8,6 @@ import './PedidoCard.css';
  */
 const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
   /**
-   * Formatear fecha de manera legible
-   */
-  const formatearFecha = (fecha) => {
-    const date = new Date(fecha);
-    const horas = date.getHours().toString().padStart(2, '0');
-    const minutos = date.getMinutes().toString().padStart(2, '0');
-    return `${horas}:${minutos}`;
-  };
-
-  /**
    * Calcular tiempo transcurrido desde la creación
    */
   const tiempoTranscurrido = () => {
@@ -24,10 +15,10 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
     const creacion = new Date(pedido.fechaCreacion);
     const diff = Math.floor((ahora - creacion) / 60000); // minutos
     
-    if (diff < 60) return `${diff} min`;
+    if (diff < 60) return `0H ${diff}M`;
     const horas = Math.floor(diff / 60);
     const mins = diff % 60;
-    return `${horas}h ${mins}m`;
+    return `${horas}H ${mins}M`;
   };
 
   /**
@@ -61,19 +52,9 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
 
   return (
     <div className={`pedido-card ${getEstadoClase()} ${getUrgenciaClase()}`}>
-      {/* Header del pedido */}
-      <div className="pedido-header">
-        <div className="pedido-info-principal">
-          <h3 className="pedido-numero">PEDIDO #{pedido.numeroPedido}</h3>
-        </div>
-        <div className="pedido-tiempo">
-          <div className="tiempo-creacion">{formatearFecha(pedido.fechaCreacion)}</div>
-        </div>
-      </div>
-
       <div className="pedido-mesa-linea">
-        <span>{pedido.tipoPedido === 'Domicilio' ? 'DOMICILIO' : `MESA ${pedido.numeroMesa}`}</span>
-        <span className="tiempo-transcurrido">Hace {tiempoTranscurrido()}</span>
+        <span>{pedido.tipoPedido === 'Domicilio' ? 'DOMICILIO' : `MESA: ${pedido.numeroMesa ?? 'S/N'}`}</span>
+        <span className="tiempo-transcurrido">HACE: {tiempoTranscurrido()}</span>
       </div>
 
       {/* Estado actual */}
@@ -81,26 +62,30 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
         <span className="estado-badge">{pedido.estado}</span>
       </div>
 
+      <div className="pedido-header">
+        <h3 className="pedido-numero">Pedido #{pedido.numeroPedido}</h3>
+        <span className="pedido-cantidades">
+          {(pedido.productos || []).map((item) => `${item.cantidad}x`).join(', ')}
+        </span>
+      </div>
+
       {/* Lista de productos */}
       <div className="pedido-productos">
         {pedido.productos && pedido.productos.length > 0 ? (
           <ul>
             {pedido.productos.map((item, index) => {
-              // Manejar diferentes estructuras de datos
               const cantidad = item.cantidad || 0;
               const nombre = item.nombre || (item.producto?.nombre) || 'Producto sin nombre';
               const observaciones = item.observaciones || '';
               
               return (
-                <li key={item._id || index} className="producto-item">
-                  <div className="producto-info">
-                    <span className="producto-cantidad">{cantidad}x</span>
-                    <span className="producto-nombre">{nombre}</span>
+                <li key={item._id || index} className="pedido-producto">
+                  <div className="pedido-producto-info">
+                    <span className="pedido-producto-cantidad">{cantidad}</span>
+                    <span className="pedido-producto-nombre">{nombre}</span>
                   </div>
                   {observaciones && (
-                    <p className="producto-observaciones">
-                      • {observaciones}
-                    </p>
+                    <p className="pedido-producto-observaciones">{observaciones}</p>
                   )}
                 </li>
               );
@@ -114,15 +99,14 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
       {/* Observaciones generales */}
       {pedido.observacionesGenerales && (
         <div className="pedido-observaciones">
-          <strong>Observación:</strong>
-          <p>{pedido.observacionesGenerales}</p>
+          <strong>Observaciones:</strong> {pedido.observacionesGenerales}
         </div>
       )}
 
       {/* Información del mozo */}
       <div className="pedido-mozo">
-        <span className="label">Mozo:</span>
-        <span className="valor">{pedido.nombreMozo}</span>
+        <FaUser aria-hidden="true" />
+        <span>Mozo: {pedido.nombreMozo || pedido.mozo?.nombre || 'Sin asignar'}</span>
       </div>
 
       {pedido.estado === 'Pendiente' && (
@@ -142,6 +126,7 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
           onClick={() => onFinalizar(pedido._id)}
           disabled={actualizando}
         >
+          <FaCheck aria-hidden="true" />
           {actualizando ? 'Finalizando...' : 'Finalizar Pedido'}
         </button>
       )}
@@ -154,7 +139,9 @@ PedidoCard.propTypes = {
     _id: PropTypes.string.isRequired,
     numeroPedido: PropTypes.string.isRequired,
     numeroMesa: PropTypes.number,
-    nombreMozo: PropTypes.string.isRequired,
+    tipoPedido: PropTypes.string,
+    nombreMozo: PropTypes.string,
+    mozo: PropTypes.shape({ nombre: PropTypes.string }),
     estado: PropTypes.string.isRequired,
     fechaCreacion: PropTypes.string.isRequired,
     productos: PropTypes.arrayOf(PropTypes.shape({

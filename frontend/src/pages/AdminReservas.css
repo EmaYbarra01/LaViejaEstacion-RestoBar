@@ -274,6 +274,21 @@
   box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
 }
 
+.btn-accion.whatsapp {
+  gap: 7px;
+  background: #168a4a;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn-accion.whatsapp:hover {
+  transform: translateY(-2px);
+  background: #11753e;
+  box-shadow: 0 5px 15px rgba(22, 138, 74, 0.35);
+}
+
 .btn-accion.editar {
   background: linear-gradient(135deg, var(--app-accent) 0%, var(--app-accent-dark) 100%);
   color: #000;

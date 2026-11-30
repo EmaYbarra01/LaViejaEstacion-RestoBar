@@ -123,10 +123,10 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
             <div style="text-align: left;">
               <p><strong>Recibimos tu solicitud de reserva.</strong></p>
               <br>
-              <p>📧 Te enviaremos un correo a:</p>
-              <p style="color: #642f3a; font-weight: bold; text-align: center;">${formData.email}</p>
+              <p>Si se confirma la disponibilidad, el restaurante te contactará por WhatsApp a:</p>
+              <p style="color: #642f3a; font-weight: bold; text-align: center;">${formData.telefono}</p>
               <br>
-              <p>cuando confirmemos la disponibilidad de mesas para la fecha y hora elegidas.</p>
+              <p>con los detalles de tu reserva.</p>
               <br>
               ${formData.comensales === 'evento-especial'
                 ? '<p>🎉 Tu solicitud corresponde a un evento especial.</p>'
@@ -136,7 +136,7 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
               }
               <br>
               <p style="font-size: 14px; color: #666;">
-                <strong>Importante:</strong> El correo se enviará una sola vez, cuando el restaurante confirme la disponibilidad.
+                <strong>Importante:</strong> El mensaje quedará preparado para que el restaurante lo revise y lo envíe por WhatsApp.
               </p>
             </div>
           `,
@@ -318,7 +318,7 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
 
           <div className="rs-info">
             <svg className="ps-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
-            <p><strong>Información sobre la reserva:</strong> ¡Gracias por reservar con nosotros! La mesa se asignará teniendo en cuenta la cantidad de personas y la disponibilidad del momento. Una vez confirmada tu reserva, recibirás un email con el número de tu mesa asignada.</p>
+            <p><strong>Información sobre la reserva:</strong> ¡Gracias por reservar con nosotros! La mesa se asignará teniendo en cuenta la cantidad de personas y la disponibilidad del momento. Una vez confirmada tu reserva, el restaurante te enviará por WhatsApp los detalles de la mesa asignada.</p>
           </div>
 
           <div className="rs-row rs-c1">
@@ -356,17 +356,16 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
             </div>
             <div className="ps-panel rs-step">
               <span className="rs-num">3</span>
-              <h4>Recibí un único correo de confirmación</h4>
-              <p>Si hay disponibilidad, recibirás un correo avisándote que tu reserva fue confirmada. No se envían correos antes de esa confirmación.</p>
+              <h4>Recibí la confirmación por WhatsApp</h4>
+              <p>Si hay disponibilidad, el restaurante preparará un mensaje de WhatsApp con los detalles de tu reserva para que lo envíe manualmente.</p>
             </div>
           </div>
 
           <div className="ps-panel rs-contact">
-            <h4>¿No recibiste el correo de confirmación?</h4>
-            <p>Si el restaurante confirmó la disponibilidad y todavía no recibiste el correo:</p>
+            <h4>¿No recibiste la confirmación por WhatsApp?</h4>
+            <p>Si el restaurante confirmó la disponibilidad y todavía no recibiste el mensaje:</p>
             <ul>
-              <li>Revisa tu carpeta de spam o correo no deseado</li>
-              <li>Verifica que escribiste correctamente tu dirección de email</li>
+              <li>Verifica que el número indicado tenga WhatsApp y esté escrito correctamente</li>
               <li>Contáctanos directamente:</li>
             </ul>
             <div className="rs-contact-grid">
