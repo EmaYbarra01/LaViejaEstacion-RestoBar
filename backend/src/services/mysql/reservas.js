@@ -111,13 +111,37 @@ export function reservaService(pool) {
       reserva.eventoEspecial = eventoEspecial;
       return { reserva, token };
     },
-    async listar({ estado, fecha, email, cliente, soloActivas = false, page = 1, limit = 50 } = {}) {
+    async listar({ estado, fecha, fechaParcial, email, cliente, soloActivas = false, page = 1, limit = 50 } = {}) {
       page = Number(page); limit = Number(limit);
       check(Number.isSafeInteger(page) && page > 0 && Number.isSafeInteger(limit) && limit > 0 && limit <= 500, 'Paginación inválida');
       check(Number.isSafeInteger((page-1)*limit), 'Paginación inválida');
       const filtros = [], valores = [];
       if (estado) { check(estados.includes(estado), 'Estado inválido'); filtros.push('r.estado=?'); valores.push(estado); }
       if (fecha) { filtros.push('r.fecha=?'); valores.push(validarFecha(fecha)); }
+      if (fechaParcial !== undefined && fechaParcial !== '') {
+        check(typeof fechaParcial === 'string' && /^\d{1,8}$/.test(fechaParcial), 'Filtro de fecha inválido');
+        if (fechaParcial.length <= 2) {
+          filtros.push("DATE_FORMAT(r.fecha,'%d') LIKE ?");
+          valores.push(`${fechaParcial}%`);
+        } else {
+          filtros.push('DAY(r.fecha)=?');
+          valores.push(Number(fechaParcial.slice(0, 2)));
+          const mesParcial = fechaParcial.slice(2, 4);
+          if (fechaParcial.length === 3 && mesParcial === '1') {
+            filtros.push('MONTH(r.fecha) IN (1,10,11,12)');
+          } else if (fechaParcial.length === 3 && mesParcial === '0') {
+            filtros.push('MONTH(r.fecha) BETWEEN 1 AND 9');
+          } else if (fechaParcial.length <= 4) {
+            filtros.push('MONTH(r.fecha)=?');
+            valores.push(Number(mesParcial));
+          } else {
+            filtros.push('MONTH(r.fecha)=?');
+            valores.push(Number(mesParcial));
+            filtros.push('CAST(YEAR(r.fecha) AS CHAR) LIKE ?');
+            valores.push(`${fechaParcial.slice(4)}%`);
+          }
+        }
+      }
       if (email) { filtros.push('r.email=?'); valores.push(String(email).trim().toLowerCase()); }
       if (cliente && String(cliente).trim()) { filtros.push('LOCATE(LOWER(?), LOWER(r.cliente)) > 0'); valores.push(String(cliente).trim()); }
       if (soloActivas) filtros.push("r.estado IN ('Pendiente','Confirmada')");

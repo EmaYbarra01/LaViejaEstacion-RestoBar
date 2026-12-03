@@ -97,6 +97,11 @@
   transition: all 0.3s ease;
 }
 
+.ayuda-filtro-fecha {
+  color: #b0b0b0;
+  font-size: 0.85rem;
+}
+
 .input-busqueda:focus,
 .select-filtro:focus,
 .input-fecha:focus {
@@ -235,78 +240,8 @@
   text-align: center;
 }
 
-.acciones-grupo {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.btn-accion {
-  padding: 8px 12px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 1rem;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-accion.confirmar {
-  background: linear-gradient(135deg, #b8934a 0%, #8a6a2f 100%);
-  color: white;
-}
-
-.btn-accion.confirmar:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(138, 106, 47, 0.4);
-}
-
-.btn-accion.completar {
-  background: linear-gradient(135deg, var(--app-accent) 0%, var(--app-accent-dark) 100%);
-  color: white;
-}
-
-.btn-accion.completar:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
-}
-
-.btn-accion.whatsapp {
-  gap: 7px;
-  background: #168a4a;
-  color: #fff;
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.btn-accion.whatsapp:hover {
-  transform: translateY(-2px);
-  background: #11753e;
-  box-shadow: 0 5px 15px rgba(22, 138, 74, 0.35);
-}
-
-.btn-accion.editar {
-  background: linear-gradient(135deg, var(--app-accent) 0%, var(--app-accent-dark) 100%);
-  color: #000;
-}
-
-.btn-accion.editar:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(100, 47, 58, 0.4);
-}
-
-.btn-accion.cancelar-reserva {
-  background: linear-gradient(135deg, #f44336 0%, #e53935 100%);
-  color: white;
-}
-
-.btn-accion.cancelar-reserva:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4);
+.acciones-boton-texto {
+  display: inline;
 }
 
 /* Paginación */
@@ -526,10 +461,6 @@
     align-self: stretch;
   }
 
-  .acciones-grupo {
-    flex-direction: column;
-  }
-
   .modal-content {
     width: 95%;
     padding: 20px;
@@ -547,8 +478,7 @@
     font-size: 0.85rem;
   }
 
-  .btn-accion {
-    padding: 6px 10px;
-    font-size: 0.9rem;
+  .acciones-boton-texto {
+    display: none;
   }
 }

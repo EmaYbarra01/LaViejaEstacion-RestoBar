@@ -265,7 +265,7 @@ const Mozo = () => {
       || valoresBuscables.some((valor) => valor.includes(terminoBusqueda));
     
     return cumpleFiltroEstado && cumpleBusqueda;
-  });
+  }).sort((a, b) => new Date(a.fechaCreacion) - new Date(b.fechaCreacion));
 
   if (loading) {
     return (
@@ -398,16 +398,16 @@ const Mozo = () => {
       {/* Filtros de estado */}
       <div className="filtros-container">
         <button
-          className={`filtro-chip ${filtroEstado === 'En Cocina' ? 'active' : ''}`}
-          onClick={() => setFiltroEstado('En Cocina')}
-        >
-          En Cocina ({pedidos.filter(p => p.estado === 'En Preparación').length})
-        </button>
-        <button
           className={`filtro-chip ${filtroEstado === 'Pendiente' ? 'active' : ''}`}
           onClick={() => setFiltroEstado('Pendiente')}
         >
           Pendientes ({pedidos.filter(p => p.estado === 'Pendiente').length})
+        </button>
+        <button
+          className={`filtro-chip ${filtroEstado === 'En Cocina' ? 'active' : ''}`}
+          onClick={() => setFiltroEstado('En Cocina')}
+        >
+          En Cocina ({pedidos.filter(p => p.estado === 'En Preparación').length})
         </button>
         <button
           className={`filtro-chip ${filtroEstado === 'Listo' ? 'active' : ''}`}

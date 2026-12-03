@@ -1,7 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import { FaSearch, FaEdit, FaCheckCircle, FaTimes, FaTimesCircle, FaClock, FaCalendarAlt, FaUsers, FaTable, FaWhatsapp } from 'react-icons/fa';
+import { Button, Divider, ListItemIcon, ListItemText, Menu, MenuItem } from '@mui/material';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { crearEnlaceConfirmacionWhatsApp } from '../utils/whatsapp';
 import './AdminReservas.css';
 
@@ -12,12 +14,17 @@ const MAX_FECHA = '9999-12-31';
 const AdminReservas = () => {
   const [reservas, setReservas] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cargaInicial, setCargaInicial] = useState(true);
   const [error, setError] = useState(null);
   
   // Filtros
   const [filtroEstado, setFiltroEstado] = useState('');
-  const [filtroFecha, setFiltroFecha] = useState('');
+  const [fechaFiltroTexto, setFechaFiltroTexto] = useState('');
+  const [filtroFechaParcial, setFiltroFechaParcial] = useState('');
   const [busqueda, setBusqueda] = useState('');
+  const solicitudReservas = useRef(0);
+  const [accionesAnchorEl, setAccionesAnchorEl] = useState(null);
+  const [reservaAcciones, setReservaAcciones] = useState(null);
   
   // Paginación
   const [page, setPage] = useState(1);
@@ -54,6 +61,17 @@ const AdminReservas = () => {
     mesaDisponible(mesa) && Number(mesa.capacidad) >= Number(reservaEditar.comensales)
   );
 
+  const cerrarMenuAcciones = () => {
+    setAccionesAnchorEl(null);
+    setReservaAcciones(null);
+  };
+
+  const ejecutarAccionReserva = (accion) => {
+    const reserva = reservaAcciones;
+    cerrarMenuAcciones();
+    if (reserva) accion(reserva);
+  };
+
   const limitarFechaA4Digitos = (value) => {
     if (!value) return value;
 
@@ -65,6 +83,7 @@ const AdminReservas = () => {
 
   // Obtener reservas del backend
   const fetchReservas = useCallback(async () => {
+    const solicitudActual = ++solicitudReservas.current;
     try {
       setLoading(true);
       const params = new URLSearchParams({
@@ -73,27 +92,41 @@ const AdminReservas = () => {
       });
       
       if (filtroEstado) params.append('estado', filtroEstado);
-      if (filtroFecha) params.append('fecha', filtroFecha);
+      if (filtroFechaParcial) params.append('fechaParcial', filtroFechaParcial);
       if (busqueda.trim()) params.append('cliente', busqueda.trim());
 
       const response = await axios.get(`${API_URL}/reservas?${params}`);
       
+      if (solicitudActual !== solicitudReservas.current) return;
       if (response.data.success) {
         setReservas(response.data.reservas);
         setTotal(response.data.total);
         setTotalPages(response.data.totalPages);
       }
+      setError(null);
+      setCargaInicial(false);
       setLoading(false);
     } catch (err) {
+      if (solicitudActual !== solicitudReservas.current) return;
       console.error('Error al obtener reservas:', err);
       setError('Error al cargar las reservas');
+      setCargaInicial(false);
       setLoading(false);
     }
-  }, [page, filtroEstado, filtroFecha, busqueda]);
+  }, [page, filtroEstado, filtroFechaParcial, busqueda]);
 
   useEffect(() => {
     fetchReservas();
   }, [fetchReservas]);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setFiltroFechaParcial(fechaFiltroTexto.replace(/\D/g, '').slice(0, 8));
+      setPage(1);
+    }, 300);
+
+    return () => clearTimeout(timeout);
+  }, [fechaFiltroTexto]);
 
   // Obtener todas las mesas
   const fetchMesas = useCallback(async () => {
@@ -445,7 +478,7 @@ const AdminReservas = () => {
     );
   };
 
-  if (loading && reservas.length === 0) {
+  if (loading && cargaInicial) {
     return (
       <div className="admin-reservas-page">
         <div className="loading-container">
@@ -503,22 +536,26 @@ const AdminReservas = () => {
             <label>
               <FaCalendarAlt /> Filtrar por Fecha
             </label>
-            <input
-              type="date"
-              value={filtroFecha}
-              onChange={(e) => {
-                setFiltroFecha(e.target.value);
-                setPage(1);
-              }}
-              className="input-fecha"
-            />
+            <div className="filtro-fecha-control">
+              <input
+                type="text"
+                value={fechaFiltroTexto}
+                onChange={(e) => setFechaFiltroTexto(e.target.value)}
+                maxLength={10}
+                placeholder="DD/MM/AAAA"
+                aria-label="Fecha para filtrar reservas (día, mes y año)"
+                className="input-fecha"
+              />
+            </div>
+            <span className="ayuda-filtro-fecha">Los resultados se actualizan mientras escribís.</span>
           </div>
 
           <button
             className="btn-limpiar-filtros"
             onClick={() => {
               setFiltroEstado('');
-              setFiltroFecha('');
+              setFiltroFechaParcial('');
+              setFechaFiltroTexto('');
               setBusqueda('');
               setPage(1);
             }}
@@ -529,7 +566,9 @@ const AdminReservas = () => {
 
         {/* Tabla de reservas */}
         <div className="tabla-container">
-          {error ? (
+          {loading ? (
+            <div className="no-reservas">Buscando reservas...</div>
+          ) : error ? (
             <div className="error-message">{error}</div>
           ) : reservasFiltradas.length === 0 ? (
             <div className="no-reservas">
@@ -565,52 +604,35 @@ const AdminReservas = () => {
                     </td>
                     <td data-label="Estado">{getEstadoBadge(reserva.estado)}</td>
                     <td className="td-acciones" data-label="Acciones">
-                      <div className="acciones-grupo">
-                        {reserva.estado === 'Pendiente' && (
-                          <button
-                            className="btn-accion confirmar"
-                            onClick={() => handleCambiarEstado(reserva._id, 'Confirmada')}
-                            title="Confirmar reserva"
-                          >
-                            <FaCheckCircle />
-                          </button>
-                        )}
-                        {reserva.estado === 'Confirmada' && (
-                          <>
-                            <button
-                              className="btn-accion whatsapp"
-                              onClick={() => handleReenviarWhatsApp(reserva)}
-                              title="Reenviar confirmación por WhatsApp"
-                            >
-                              <FaWhatsapp aria-hidden="true" />
-                              <span>Reenviar confirmación por WhatsApp</span>
-                            </button>
-                            <button
-                              className="btn-accion completar"
-                              onClick={() => handleCambiarEstado(reserva._id, 'Completada')}
-                              title="Marcar como completada"
-                              aria-label="Marcar como completada"
-                            >
-                              <FaCheckCircle />
-                            </button>
-                          </>
-                        )}
-                        <button
-                          className="btn-accion editar"
-                          onClick={() => handleEditar(reserva)}
-                          title="Editar reserva"
-                        >
-                          <FaEdit />
-                        </button>
-                        <button
-                          className="btn-accion cancelar-reserva"
-                          onClick={() => handleCancelarReserva(reserva._id)}
-                          title="Cancelar"
-                          aria-label="Cancelar reserva"
-                        >
-                          <FaTimes aria-hidden="true" />
-                        </button>
-                      </div>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<MoreVertIcon />}
+                        aria-haspopup="menu"
+                        aria-label={`Acciones de la reserva de ${reserva.cliente}`}
+                        title="Acciones de la reserva"
+                        onClick={(event) => {
+                          setAccionesAnchorEl(event.currentTarget);
+                          setReservaAcciones(reserva);
+                        }}
+                        sx={{
+                          minWidth: 0,
+                          px: { xs: 0.5, sm: 1 },
+                          borderColor: 'rgba(100, 47, 58, 0.35)',
+                          color: 'var(--panel-wine, #4f222b)',
+                          textTransform: 'none',
+                          '& .MuiButton-startIcon': {
+                            mr: { xs: 0, sm: 0.75 }
+                          },
+                          '&:hover': {
+                            borderColor: 'var(--panel-wine, #4f222b)',
+                            color: '#f5efe6',
+                            backgroundColor: 'var(--panel-wine, #4f222b)'
+                          }
+                        }}
+                      >
+                        <span className="acciones-boton-texto">Acciones</span>
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -781,6 +803,61 @@ const AdminReservas = () => {
           </div>
         </div>
       )}
+
+      <Menu
+        anchorEl={accionesAnchorEl}
+        open={Boolean(accionesAnchorEl)}
+        onClose={cerrarMenuAcciones}
+        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+        PaperProps={{
+          sx: {
+            border: '1px solid rgba(100, 47, 58, 0.18)',
+            backgroundColor: 'var(--panel-cream, #f3e7cd)',
+            color: 'var(--panel-dark, #3b2428)'
+          }
+        }}
+      >
+        {reservaAcciones?.estado === 'Pendiente' && (
+          <MenuItem onClick={() => ejecutarAccionReserva((reserva) => handleCambiarEstado(reserva._id, 'Confirmada'))}>
+            <ListItemIcon sx={{ color: 'var(--panel-wine, #4f222b)' }}>
+              <FaCheckCircle />
+            </ListItemIcon>
+            <ListItemText>Confirmar reserva</ListItemText>
+          </MenuItem>
+        )}
+        {reservaAcciones?.estado === 'Confirmada' && (
+          <>
+            <MenuItem onClick={() => ejecutarAccionReserva(handleReenviarWhatsApp)}>
+              <ListItemIcon sx={{ color: 'var(--panel-wine, #4f222b)' }}>
+                <FaWhatsapp />
+              </ListItemIcon>
+              <ListItemText>Reenviar confirmación por WhatsApp</ListItemText>
+            </MenuItem>
+            <MenuItem onClick={() => ejecutarAccionReserva((reserva) => handleCambiarEstado(reserva._id, 'Completada'))}>
+              <ListItemIcon sx={{ color: 'var(--panel-wine, #4f222b)' }}>
+                <FaCheckCircle />
+              </ListItemIcon>
+              <ListItemText>Marcar como completada</ListItemText>
+            </MenuItem>
+          </>
+        )}
+        {['Pendiente', 'Confirmada'].includes(reservaAcciones?.estado) && (
+          <Divider sx={{ borderColor: 'rgba(100, 47, 58, 0.18)' }} />
+        )}
+        <MenuItem onClick={() => ejecutarAccionReserva(handleEditar)}>
+          <ListItemIcon sx={{ color: 'var(--panel-wine, #4f222b)' }}>
+            <FaEdit />
+          </ListItemIcon>
+          <ListItemText>Editar reserva</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => ejecutarAccionReserva((reserva) => handleCancelarReserva(reserva._id))}>
+          <ListItemIcon sx={{ color: 'var(--panel-wine, #4f222b)' }}>
+            <FaTimes />
+          </ListItemIcon>
+          <ListItemText>Cancelar reserva</ListItemText>
+        </MenuItem>
+      </Menu>
     </div>
   );
 };
