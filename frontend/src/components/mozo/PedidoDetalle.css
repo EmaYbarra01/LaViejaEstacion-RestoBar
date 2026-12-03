@@ -162,6 +162,17 @@
   color: #111827;
 }
 
+.pedido-inmutable-aviso {
+  margin: 0.75rem 1.25rem 0;
+  padding: 0.65rem 0.9rem;
+  border-left: 3px solid var(--app-accent-dark);
+  border-radius: 6px;
+  background: #fffaf1;
+  color: #47232d;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
 .resumen-financiero {
   padding: 1.1rem 1.5rem 0.75rem;
   background: linear-gradient(135deg, #fffaf1 0%, #f7edd6 100%);

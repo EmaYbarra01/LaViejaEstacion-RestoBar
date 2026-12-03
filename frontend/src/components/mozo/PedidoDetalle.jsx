@@ -17,7 +17,8 @@ const escapeHtml = (value) => String(value ?? '')
 const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) => {
   const [pedidoActual, setPedidoActual] = useState(pedido);
   const [loading, setLoading] = useState(false);
-  const puedeEditarPedido = !isReadOnly && pedidoActual.estado === 'Pendiente';
+  const pedidoGuardado = Boolean(pedidoActual._id || pedidoActual.id);
+  const puedeEditarPedido = !pedidoGuardado && !isReadOnly && pedidoActual.estado === 'Pendiente';
 
   useEffect(() => {
     setPedidoActual(pedido);
@@ -543,6 +544,11 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
 
         {/* Resumen financiero */}
         <EntregaPedido pedido={pedidoActual} />
+        {pedidoGuardado && (
+          <p className="pedido-inmutable-aviso">
+            Los pedidos cargados ya no se pueden modificar.
+          </p>
+        )}
       <div className="resumen-financiero">
           <div className="resumen-item total">
             <span className="label">Total</span>

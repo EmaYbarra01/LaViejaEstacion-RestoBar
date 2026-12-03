@@ -24,6 +24,29 @@ const scenario=(name,fn)=>test(name,{skip:!enabled},async()=>{
  await db.beginTransaction();
  try{await fn();}finally{await db.rollback();}
 });
+test('no se pueden modificar pedidos guardados de mesa ni de domicilio',async()=>{
+ for(const mesaId of [1,null]){
+  const connection={
+   query:async()=>[],
+   execute:async(sql)=>{
+    if(sql.includes('FROM usuarios'))return [[{id:3,rol:'Mozo'}]];
+    if(sql==='SELECT mesa_id FROM pedidos WHERE id=?')return [[{mesa_id:mesaId}]];
+    if(sql.startsWith('SELECT id FROM mesas'))return [[{id:mesaId}]];
+    if(sql==='SELECT * FROM pedidos WHERE id=? FOR UPDATE')return [[{id:42,mesa_id:mesaId,estado:'Pendiente',mozo_id:3}]];
+    throw new Error(`Consulta inesperada: ${sql}`);
+   },
+   beginTransaction:async()=>{},
+   commit:async()=>{},
+   rollback:async()=>{},
+   release:()=>{}
+  };
+  const lockedService=pedidoService({getConnection:async()=>connection});
+  await assert.rejects(
+   lockedService.actualizar({id:42,usuario:3,productos:[{producto:1,cantidad:2}]}),
+   error=>error.status===409 && /no se pueden modificar/i.test(error.message)
+  );
+ }
+});
 scenario('flujo SQL completo: crear, cocina, entregar y cobrar con descuento y vuelto',async()=>{
  const [[before]]=await db.query('SELECT stock FROM productos WHERE id=1');
  const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:1,cantidad:2}]});

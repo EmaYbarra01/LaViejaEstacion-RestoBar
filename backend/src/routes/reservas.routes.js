@@ -70,6 +70,7 @@ router.get('/cliente/:email', obtenerReservasPorCliente);
  * @desc    Obtener todas las reservas (con filtros opcionales)
  * @query   estado - Filtrar por estado (Pendiente, Confirmada, Cancelada, Completada)
  * @query   fecha - Filtrar por fecha (YYYY-MM-DD)
+ * @query   fechaParcial - Filtrar por prefijo de fecha DDMMYYYY
  * @query   page - Número de página (default: 1)
  * @query   limit - Límite de resultados por página (default: 50)
  * @access  Public (puede protegerse con autenticación)

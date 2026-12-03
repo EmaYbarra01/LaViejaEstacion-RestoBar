@@ -131,3 +131,32 @@ test('el filtro de cliente se parametriza y se aplica al total y a la página', 
   }
   assert.deepEqual(consultas[1].params.slice(1), [20, 20]);
 });
+
+test('el filtro parcial de fecha aplica prefijos de día, mes y año con parámetros', async () => {
+  const consultas = [];
+  const db = {
+    beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {},
+    execute: async (sql, params) => { consultas.push({ sql, params }); return [[{ total: 0 }]]; },
+    query: async (sql, params) => { if (sql.startsWith('SET ')) return []; consultas.push({ sql, params }); return [[]]; }
+  };
+  const service = reservaService({ getConnection: async () => db });
+
+  await service.listar({ fechaParcial: '12' });
+  assert.ok(consultas[0].sql.includes("DATE_FORMAT(r.fecha,'%d') LIKE ?"));
+  assert.deepEqual(consultas[0].params, ['12%']);
+
+  consultas.length = 0;
+  await service.listar({ fechaParcial: '1203' });
+  assert.ok(consultas[0].sql.includes('DAY(r.fecha)=?'));
+  assert.ok(consultas[0].sql.includes('MONTH(r.fecha)=?'));
+  assert.deepEqual(consultas[0].params, [12, 3]);
+
+  consultas.length = 0;
+  await service.listar({ fechaParcial: '12032026' });
+  assert.ok(consultas[0].sql.includes('DAY(r.fecha)=?'));
+  assert.ok(consultas[0].sql.includes('MONTH(r.fecha)=?'));
+  assert.ok(consultas[0].sql.includes('CAST(YEAR(r.fecha) AS CHAR) LIKE ?'));
+  assert.deepEqual(consultas[0].params, [12, 3, '2026%']);
+
+  await assert.rejects(service.listar({ fechaParcial: '12/03' }), /Filtro de fecha/);
+});
