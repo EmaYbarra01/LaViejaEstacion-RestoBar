@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { formatearEntradaFecha } from '../utils/fechaManual';
+import { useRef, useState } from 'react';
+import { formatearEntradaFecha, mesPermitido } from '../utils/fechaManual';
 import './FechaManual.css';
 
 const segmentos = [
@@ -10,6 +10,8 @@ const segmentos = [
 
 export default function FechaManual({ id, value, onChange, label }) {
   const inputs = useRef([]);
+  const seleccionPendiente = useRef(0);
+  const [errorMes, setErrorMes] = useState('');
   const partes = value ? value.split('/') : ['', '', ''];
 
   const actualizarParte = (indice, valor) => {
@@ -29,7 +31,13 @@ export default function FechaManual({ id, value, onChange, label }) {
     const texto = event.clipboardData.getData('text').trim();
     if (/^\d{8}$/.test(texto) || /^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
       event.preventDefault();
-      onChange(formatearEntradaFecha(texto));
+      const fecha = formatearEntradaFecha(texto);
+      if (!mesPermitido(fecha.slice(3, 5))) {
+        setErrorMes('El mes debe estar entre 01 y 12.');
+        return;
+      }
+      setErrorMes('');
+      onChange(fecha);
     }
   };
 
@@ -58,14 +66,19 @@ export default function FechaManual({ id, value, onChange, label }) {
               }}
               onClick={(event) => {
                 const input = event.currentTarget;
-                const valor = input.value;
+                const seleccion = ++seleccionPendiente.current;
                 setTimeout(() => {
-                  if (document.activeElement === input && input.value === valor) input.select();
+                  if (document.activeElement === input && seleccionPendiente.current === seleccion) input.select();
                 }, 0);
               }}
               onPaste={pegarFecha}
               onChange={(event) => {
                 const valor = event.target.value.replace(/\D/g, '').slice(0, segmento.longitud);
+                if (indice === 1 && !mesPermitido(valor)) {
+                  setErrorMes('El mes debe estar entre 01 y 12.');
+                  return;
+                }
+                if (indice === 1) setErrorMes('');
                 actualizarParte(indice, valor);
                 if (valor.length === segmento.longitud && indice < segmentos.length - 1) {
                   setTimeout(() => {
@@ -75,9 +88,14 @@ export default function FechaManual({ id, value, onChange, label }) {
               }}
               onBlur={() => {
                 const valor = partes[indice] || '';
+                if (indice === 1 && valor === '0') {
+                  setErrorMes('El mes debe estar entre 01 y 12.');
+                  return;
+                }
                 if (indice < 2 && valor.length === 1) actualizarParte(indice, valor.padStart(2, '0'));
               }}
               onKeyDown={(event) => {
+                seleccionPendiente.current += 1;
                 if (event.key === '/' && indice < segmentos.length - 1) {
                   event.preventDefault();
                   enfocar(indice + 1);
@@ -90,6 +108,7 @@ export default function FechaManual({ id, value, onChange, label }) {
           </span>
         ))}
       </div>
+      {errorMes && <span role="alert" className="fecha-manual-error">{errorMes}</span>}
     </div>
   );
 }

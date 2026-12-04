@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fechaISO, fechaTexto, formatearEntradaFecha } from './fechaManual.js';
+import { fechaISO, fechaTexto, formatearEntradaFecha, mesPermitido } from './fechaManual.js';
+
+test('permite editar meses válidos pero rechaza 00 y valores mayores a 12', () => {
+  for (const mes of ['', '0', '1', '2', '01', '09', '10', '12']) {
+    assert.equal(mesPermitido(mes), true, mes);
+  }
+  for (const mes of ['00', '13', '99', '123', 'ab']) {
+    assert.equal(mesPermitido(mes), false, mes);
+  }
+});
 
 test('separa día, mes y año al escribir o pegar dígitos', () => {
   assert.equal(formatearEntradaFecha('12'), '12');

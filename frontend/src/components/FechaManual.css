@@ -46,6 +46,12 @@
   align-items: center;
 }
 
+.fecha-manual-error {
+  display: block;
+  color: var(--app-text);
+  font-size: 0.8rem;
+}
+
 .employee-page-content .fecha-manual.fecha-manual .fecha-manual-segmento,
 .fecha-manual.fecha-manual .fecha-manual-segmento {
   display: inline-block;
