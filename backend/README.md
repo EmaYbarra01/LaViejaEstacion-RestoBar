@@ -31,13 +31,13 @@ Setup requiere una base vacía y carga datos de demostración. No es un importad
 
 ## Variables
 
-MYSQL_HOST (127.0.0.1), MYSQL_PORT (3306), MYSQL_USER (root), MYSQL_PASSWORD, MYSQL_DATABASE (la_vieja_estacion), JWT_SECRET_KEY y PORT (4000). Los scripts de instalación y migración utilizan la base la_vieja_estacion. SMTP: EMAIL_USER, EMAIL_PASS, EMAIL_FROM y FRONTEND_URL para recuperación de contraseña. No subir .env ni exportaciones de datos a GitHub.
+MYSQL_HOST (127.0.0.1), MYSQL_PORT (3306), MYSQL_USER (root), MYSQL_PASSWORD, MYSQL_DATABASE (la_vieja_estacion), JWT_SECRET_KEY y PORT (4000). Los scripts de instalación y migración utilizan la base la_vieja_estacion. SMTP (`EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM`, `FRONTEND_URL`) se conserva para notificaciones de reservas y pedidos; no se usa para restablecer contraseñas. No subir .env ni exportaciones de datos a GitHub.
 
-En desarrollo/staging se puede configurar `MAIL_OVERRIDE_TO` para recibir los correos de recuperación de una única cuenta de prueba indicada en `TEST_RESET_EMAIL`. `TEST_RESET_PASSWORD` permite restablecer esa cuenta con la contraseña predeterminada si se omite `newPassword`, siempre presentando un token válido. Estas opciones no se aplican en producción; el resto de las cuentas sigue recibiendo el enlace en su correo registrado.
+La recuperación pública por correo y token está deshabilitada. SuperAdministrador restablece contraseñas desde el panel mediante `PATCH /api/usuarios/:id/password` con `newPassword`; la operación valida y hashea la clave, no devuelve el hash e invalida tokens pendientes de esa cuenta. Los antiguos endpoints públicos responden 404.
 
 ## Funciones migradas
 
-Usuarios/login, productos, mesas, pedidos internos/públicos, cocina, reservas, compras, caja, cierres, reportes, dashboard, empleados, asistencias, inasistencias, pagos del personal, mensajes entre gerente y superadministrador, recuperación de contraseña y sales.
+Usuarios/login, productos, mesas, pedidos internos/públicos, cocina, reservas, compras, caja, cierres, reportes, dashboard, empleados, asistencias, inasistencias, pagos del personal, mensajes entre gerente y superadministrador, restablecimiento administrativo de contraseñas y sales.
 
 El identificador público de un empleado corresponde al ID del usuario. Su ID de legajo SQL se utiliza internamente al relacionar jornadas y pagos. No se expone password_hash en las respuestas. Los usuarios con historial relacionado se desactivan: las claves foráneas bloquean una eliminación que destruiría referencias.
 
@@ -47,7 +47,7 @@ Sales conserva la API heredada y sus tablas ventas/detalle_venta. No se suma a r
 
 ## Historiales pendientes
 
-Ver scripts/mysql/IMPORTAR_HISTORIALES.md. Los tokens antiguos de recuperación no se migran; solicitar un enlace nuevo. El código SQL no importa automáticamente las colecciones del servidor MongoDB.
+Ver scripts/mysql/IMPORTAR_HISTORIALES.md. La tabla `recuperaciones_password` se conserva para invalidar tokens históricos al restablecer una contraseña desde Superadmin; no se emiten ni aceptan tokens públicos. El código SQL no importa automáticamente las colecciones del servidor MongoDB.
 
 ## Verificación
 

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
+import { formatCurrency } from '../utils/currencyFormatter';
 import '../pages/AdminPage.css';
 
 function AdminSales() {
@@ -137,13 +138,6 @@ function AdminSales() {
         String(value || '').toLowerCase().includes(normalizedSearch)
       ));
     });
-  };
-
-  const formatCurrency = (value) => {
-    const number = Number(value) || 0;
-    const parts = number.toFixed(2).split('.');
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return `${parts[0]},${parts[1]}`;
   };
 
   const getFilteredSales = () => {
@@ -345,7 +339,7 @@ function AdminSales() {
       .map((item) => `
         <div style="text-align: left; padding: 10px; border-bottom: 1px solid #eee;">
           <strong>${item.name || 'Producto'}</strong><br/>
-          Precio: $${item.price} × ${item.quantity} = $${formatCurrency(item.price * item.quantity)}
+          Precio: $${formatCurrency(item.price)} × ${item.quantity} = $${formatCurrency(item.price * item.quantity)}
         </div>
       `)
       .join('');

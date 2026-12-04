@@ -12,4 +12,4 @@ El servidor usa esta base en todas sus rutas. MySQL 8.0.16 o posterior; probado 
 
 Para una instalación existente ejecutar npm run db:mysql:migrate:final desde backend. No ejecutar la instalación completa sobre una base con datos.
 
-INSTALAR_BASE_DATOS.sql contiene el esquema, integridad, ejemplos y actualizaciones para una base NUEVA. No importa datos de Mongo. Los registros existentes de empleados, asistencias, inasistencias, pagos_empleado, mensajes, recuperaciones_password, ventas y detalle_venta son usados por los controladores MySQL.
+INSTALAR_BASE_DATOS.sql contiene el esquema, integridad, ejemplos y actualizaciones para una base NUEVA. No importa datos de Mongo. Los registros existentes de empleados, asistencias, inasistencias, pagos_empleado, mensajes, recuperaciones_password, ventas y detalle_venta son usados por los controladores MySQL. `recuperaciones_password` se conserva para eliminar tokens pendientes al cambiar la clave desde Superadmin; no se emiten ni verifican enlaces de recuperación por correo.

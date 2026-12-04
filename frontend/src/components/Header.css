@@ -129,7 +129,7 @@
 .theme-toggle:hover,
 .theme-toggle:focus-visible {
   background: var(--app-accent);
-  color: var(--app-ink);
+  color: var(--app-surface);
   transform: translateY(-2px);
   outline: none;
 }
@@ -158,7 +158,7 @@
 .social-icon:hover {
   background: var(--app-accent);
   border-color: var(--app-accent);
-  color: #000;
+  color: var(--app-surface);
   transform: translateY(-3px);
 }
 
@@ -166,7 +166,7 @@
 .purchase-btn {
   padding: 0.75rem 2rem;
   background: var(--app-accent);
-  color: #000;
+  color: var(--app-surface);
   border: none;
   border-radius: 50px;
   font-size: 0.95rem;
@@ -329,5 +329,91 @@
     width: 30px;
     height: 30px;
     font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-container {
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .mobile-menu-toggle {
+    position: relative;
+    z-index: 1003;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    place-items: center;
+    border-radius: 8px;
+  }
+
+  .mobile-menu-toggle:focus-visible {
+    outline: 3px solid var(--app-gold);
+    outline-offset: 2px;
+  }
+
+  .mobile-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    border: 0;
+    background: rgba(25, 16, 18, 0.58);
+  }
+
+  .header-nav {
+    z-index: 1002;
+    right: 0;
+    width: min(280px, 86vw);
+    height: 100vh;
+    height: 100dvh;
+    padding: calc(5rem + env(safe-area-inset-top)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateX(105%);
+    transition: transform 0.25s ease, visibility 0.25s ease;
+  }
+
+  .header-nav.active {
+    right: 0;
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .header-nav .nav-link {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding: 0.55rem 0;
+    overflow-wrap: anywhere;
+  }
+
+  .header-actions {
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  .theme-toggle {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .datetime-display {
+    padding: 0.25rem 0.45rem;
+  }
+
+  .date-text {
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+
+  .time-text {
+    font-size: 0.78rem;
+    letter-spacing: 0;
   }
 }

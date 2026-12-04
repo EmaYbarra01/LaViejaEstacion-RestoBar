@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FaMoon, FaSun, FaArrowUp } from 'react-icons/fa';
+import { FaBars, FaMoon, FaSun, FaTimes, FaArrowUp } from 'react-icons/fa';
 import { formatClockDate, formatClockTime } from '../utils/clockFormat';
 import { getScrollTop, scrollPageTo } from '../utils/pageScroll';
 import '../pages/MenuPage.css';
@@ -23,6 +23,7 @@ const PublicShell = ({ isNightMode, onToggleNightMode, pageClass = '', mainClass
     const [currentDateTime, setCurrentDateTime] = useState(new Date());
     const [showGoTop, setShowGoTop] = useState(false);
     const [goTopBusy, setGoTopBusy] = useState(false);
+    const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
     const busyTimer = useRef(null);
 
     useEffect(() => {
@@ -45,6 +46,17 @@ const PublicShell = ({ isNightMode, onToggleNightMode, pageClass = '', mainClass
         };
     }, []);
 
+    useEffect(() => {
+        if (!isMobileNavOpen) return undefined;
+
+        const closeOnEscape = event => {
+            if (event.key === 'Escape') setIsMobileNavOpen(false);
+        };
+
+        window.addEventListener('keydown', closeOnEscape);
+        return () => window.removeEventListener('keydown', closeOnEscape);
+    }, [isMobileNavOpen]);
+
     return (
         <div className={`mv-page ps-page ${isNightMode ? 'mv-night' : 'mv-day'} ${pageClass}`}>
             <div className="mv-background" />
@@ -54,15 +66,44 @@ const PublicShell = ({ isNightMode, onToggleNightMode, pageClass = '', mainClass
                     <span>Ciudad de Trancas</span>
                 </Link>
             </div>
-            <nav className="mv-navigation" aria-label="Navegación principal">
+            {isMobileNavOpen && (
+                <button
+                    type="button"
+                    className="mv-nav-backdrop"
+                    aria-label="Cerrar menú de navegación"
+                    onClick={() => setIsMobileNavOpen(false)}
+                />
+            )}
+            <nav
+                id="public-navigation"
+                className={`mv-navigation${isMobileNavOpen ? ' mobile-open' : ''}`}
+                aria-label="Navegación principal"
+            >
                 {navigation.map(([label, path]) => (
-                    <Link key={path} to={path} className={path === pathname ? 'active' : ''}>{label}</Link>
+                    <Link
+                        key={path}
+                        to={path}
+                        className={path === pathname ? 'active' : ''}
+                        onClick={() => setIsMobileNavOpen(false)}
+                    >
+                        {label}
+                    </Link>
                 ))}
             </nav>
             <div className="mv-datetime" aria-label="Fecha y hora">
                 <div>{formatClockDate(currentDateTime)}</div>
                 <strong>{formatClockTime(currentDateTime)}</strong>
             </div>
+            <button
+                type="button"
+                className="mv-nav-toggle"
+                aria-label={isMobileNavOpen ? 'Cerrar navegación' : 'Abrir navegación'}
+                aria-expanded={isMobileNavOpen}
+                aria-controls="public-navigation"
+                onClick={() => setIsMobileNavOpen(open => !open)}
+            >
+                {isMobileNavOpen ? <FaTimes /> : <FaBars />}
+            </button>
 
             <main className={`ps-main ${mainClass}`}>{children}</main>
 

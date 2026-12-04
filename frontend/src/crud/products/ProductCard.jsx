@@ -1,6 +1,7 @@
 import React from 'react';
 import './ProductCard.css'; 
 import { getAllProducts } from '../../helpers/queriesProductos';
+import { formatCurrency } from '../../utils/currencyFormatter';
 import { useState, useEffect } from 'react';
 
 const ProductCard = () => {
@@ -28,7 +29,7 @@ const ProductCard = () => {
                 <img src={product.imgUrl} alt={product.name} />
                 <h3>{product.name}</h3>
                 <p>Codigo: {product.code}</p>
-                <p>Precio: ${product.price}</p>
+                <p>Precio: ${formatCurrency(product.price)}</p>
             </div>
         ))
 

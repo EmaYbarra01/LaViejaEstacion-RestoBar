@@ -48,24 +48,42 @@ test('no se pueden modificar pedidos guardados de mesa ni de domicilio',async()=
  }
 });
 scenario('flujo SQL completo: crear, cocina, entregar y cobrar con descuento y vuelto',async()=>{
- const [[before]]=await db.query('SELECT stock FROM productos WHERE id=1');
- const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:1,cantidad:2}]});
+ const [[before]]=await db.query('SELECT stock FROM productos WHERE id=2');
+ const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:2,cantidad:2}]});
  const [[created]]=await db.query('SELECT * FROM pedidos WHERE id=?',[id]);
- assert.equal(created.subtotal,16000);
+ assert.equal(created.subtotal,34000);
  await service.cambiarEstado({id,usuario:5,estado:'En Preparación'});
  await service.cambiarEstado({id,usuario:5,estado:'Listo'});
  await service.cambiarEstado({id,usuario:3,estado:'Entregado'});
- await service.cobrar({id,usuario:4,metodoPago:'Efectivo',montoPagado:'15000'});
+ await service.cobrar({id,usuario:4,metodoPago:'Efectivo',montoPagado:'32000'});
  const [[paid]]=await db.query('SELECT * FROM pagos_pedido WHERE pedido_id=?',[id]);
- assert.equal(paid.monto_aplicado,14400);
- assert.equal(paid.cambio,600);
- const [[after]]=await db.query('SELECT stock FROM productos WHERE id=1');
+ assert.equal(paid.monto_aplicado,30600);
+ assert.equal(paid.cambio,1400);
+ const [[after]]=await db.query('SELECT stock FROM productos WHERE id=2');
  assert.equal(after.stock,before.stock-2);
  const [[table]]=await db.query('SELECT estado FROM mesas WHERE id=1');
  assert.equal(table.estado,'Libre');
  const [history]=await db.query('SELECT estado FROM historial_estados_pedido WHERE pedido_id=? ORDER BY id',[id]);
  assert.deepEqual(history.map(r=>r.estado),['Pendiente','En Preparación','Listo','Entregado','Cobrado']);
  await assert.rejects(service.cobrar({id,usuario:4,metodoPago:'Efectivo',montoPagado:15000}));
+});
+scenario('pedido solo de bebidas queda listo fuera de Cocina y puede entregarse y cobrarse',async()=>{
+ const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:1,cantidad:1}]});
+ const [[pedido]]=await db.query('SELECT estado,estado_cocina,fecha_listo FROM pedidos WHERE id=?',[id]);
+ assert.equal(pedido.estado,'Listo');
+ assert.equal(pedido.estado_cocina,'Listo');
+ assert.ok(pedido.fecha_listo);
+ const [history]=await db.query('SELECT estado FROM historial_estados_pedido WHERE pedido_id=? ORDER BY id',[id]);
+ assert.deepEqual(history.map(row=>row.estado),['Pendiente','Listo']);
+ await service.cambiarEstado({id,usuario:3,estado:'Entregado'});
+ await service.cobrar({id,usuario:4,metodoPago:'Transferencia',montoPagado:'8000'});
+});
+scenario('pedido mixto conserva el flujo de preparación de Cocina',async()=>{
+ const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:1,cantidad:1},{producto:2,cantidad:1}]});
+ const [[pedido]]=await db.query('SELECT estado FROM pedidos WHERE id=?',[id]);
+ const [[detalle]]=await db.query('SELECT COUNT(*) cantidad FROM detalle_pedido WHERE pedido_id=?',[id]);
+ assert.equal(pedido.estado,'Pendiente');
+ assert.equal(detalle.cantidad,2);
 });
 scenario('renglones repetidos del mismo producto no evaden la validación de stock',async()=>{
  await assert.rejects(service.crear({mesa:1,usuario:3,productos:[{producto:16,cantidad:1},{producto:16,cantidad:1}]}),/Stock insuficiente/);
@@ -90,11 +108,11 @@ scenario('cancelar repone stock una sola vez',async()=>{
 });
 scenario('el rol y el mozo se comprueban desde usuarios, no desde el cuerpo de la petición',async()=>{
  await assert.rejects(service.crear({mesa:1,usuario:4,productos:[{producto:1,cantidad:1}]}),/permiso/);
- const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:1,cantidad:1}]});
+ const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:2,cantidad:1}]});
  await assert.rejects(service.cancelar({id,usuario:6,motivo:'Otro mozo'}),/otro mozo/);
 });
 scenario('no se saltean estados ni se descuenta stock por una cantidad negativa',async()=>{
  await assert.rejects(service.crear({mesa:1,usuario:3,productos:[{producto:1,cantidad:-1}]}),/Cantidad inválida/);
- const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:1,cantidad:1}]});
+ const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:2,cantidad:1}]});
  await assert.rejects(service.cambiarEstado({id,usuario:5,estado:'Listo'}),/En Preparación/);
 });

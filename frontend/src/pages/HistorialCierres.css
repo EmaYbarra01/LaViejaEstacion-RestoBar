@@ -269,7 +269,7 @@
 }
 
 .diferencia.sobrante {
-  color: #3b82f6;
+  color: #285d38;
 }
 
 .diferencia.faltante {
@@ -290,8 +290,8 @@
 }
 
 .estado-badge.revisado {
-  background: #dbeafe;
-  color: #1e40af;
+  background: #e9dfd0;
+  color: #543c34;
 }
 
 .estado-badge.auditado {
@@ -364,4 +364,95 @@
   overflow-y: auto;
   overflow-x: hidden;
   text-align: left;
+}
+
+.historial-cierres-container {
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+}
+
+.historial-cierres-container .historial-header {
+  background: var(--panel-wine, var(--app-accent));
+  color: var(--panel-cream, var(--app-surface));
+  box-shadow: var(--app-shadow);
+}
+
+.historial-cierres-container .historial-header h1,
+.historial-cierres-container h3 {
+  font-family: var(--app-font-heading);
+}
+
+.historial-cierres-container .filtros-section,
+.historial-cierres-container .resumen-general,
+.historial-cierres-container .cierres-lista-section {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+.historial-cierres-container .filtros-section h3,
+.historial-cierres-container .resumen-general h3,
+.historial-cierres-container .card-value,
+.historial-cierres-container .cierre-numero,
+.historial-cierres-container .cierres-table td {
+  color: var(--app-text);
+}
+
+.historial-cierres-container .filtro-item label,
+.historial-cierres-container .card-label {
+  color: var(--app-text-muted);
+}
+
+.historial-cierres-container .filtro-item input,
+.historial-cierres-container .filtro-item select {
+  color: var(--app-text);
+  background: var(--app-surface);
+  border-color: var(--app-border);
+}
+
+.historial-cierres-container .btn-aplicar,
+.historial-cierres-container .btn-ver-detalle {
+  background: var(--app-accent);
+  color: var(--panel-cream, var(--app-surface));
+}
+
+.historial-cierres-container .btn-limpiar {
+  color: var(--app-text);
+  background: var(--app-surface);
+  border-color: var(--app-border);
+}
+
+.historial-cierres-container .resumen-card {
+  background: var(--app-surface-muted);
+  border-color: var(--app-border);
+}
+
+.historial-cierres-container .resumen-card.ventas,
+.historial-cierres-container .resumen-card.descuentos,
+.historial-cierres-container .resumen-card.balance {
+  background: var(--app-accent-soft);
+  border-color: var(--app-border);
+}
+
+.historial-cierres-container .cierres-table thead {
+  background: var(--panel-wine, var(--app-accent));
+  color: var(--panel-cream, var(--app-surface));
+}
+
+.historial-cierres-container .cierres-table tbody tr {
+  border-bottom-color: var(--app-border);
+}
+
+.historial-cierres-container .cierres-table tbody tr:hover {
+  background: var(--app-accent-soft);
+}
+
+.historial-cierres-container .estado-badge.revisado {
+  background: #e9dfd0;
+  color: #543c34;
+}
+
+.historial-cierres-container .loading-state,
+.historial-cierres-container .empty-state {
+  color: var(--app-text-muted);
 }

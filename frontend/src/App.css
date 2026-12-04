@@ -1,18 +1,22 @@
 /* App.css */
 
 :root {
-  --app-ink: #3b1f26;
-  --app-ink-soft: #642f3a;
-  --app-surface: #fffaf0;
+  --app-ink: #3b2428;
+  --app-ink-soft: #4f222b;
+  --app-surface: #fbf4e6;
   --app-surface-muted: #f4ead7;
   --app-border: #d8c49a;
   --app-text: #3b2428;
-  --app-text-muted: #7a5a5f;
-  --app-accent: #642f3a;
-  --app-accent-dark: #47232d;
+  --app-text-muted: #5f4245;
+  --app-accent: #4f222b;
+  --app-accent-dark: #64303a;
   --app-accent-soft: #eadbc3;
+  --app-gold: #c9a96a;
+  --app-on-wine: #fbf4e6;
+  --app-font-body: "Montserrat", "Segoe UI", sans-serif;
+  --app-font-heading: "Cormorant Garamond", Georgia, serif;
   --app-shadow: 0 8px 24px rgba(79, 34, 43, 0.18);
-  --app-radius: 10px;
+  --app-radius: 12px;
   color-scheme: light;
 }
 
@@ -25,8 +29,10 @@
   --app-text: #f3e7cd;
   --app-text-muted: #d9c49a;
   --app-accent: #c9a96a;
-  --app-accent-dark: #64303a;
-  --app-accent-soft: #382a26;
+  --app-accent-dark: #e5cf9c;
+  --app-accent-soft: #4f3736;
+  --app-gold: #c9a96a;
+  --app-on-wine: #f3e7cd;
   --app-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
@@ -40,14 +46,15 @@ html {
   height: 100%;
   margin: 0;
   padding: 0;
+  max-width: 100%;
   overflow-x: hidden;
-  max-width: 100vw;
+  overflow-x: clip;
 }
 
 body {
   background: var(--app-surface-muted);
   color: var(--app-text);
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: var(--app-font-body);
   transition: background-color 0.35s ease, color 0.35s ease;
 }
 
@@ -193,6 +200,7 @@ header {
 
 .main-content {
   flex: 1;
+  min-width: 0;
   padding-top: 0;
 }
 
@@ -242,7 +250,7 @@ header {
 .section-icon,
 .menu-header p,
 .quienes-somos-header p {
-  color: var(--app-ink) !important;
+  color: var(--app-accent-dark) !important;
   text-shadow: none !important;
 }
 
@@ -486,12 +494,9 @@ button:hover,
   border-color: var(--app-border);
 }
 
-.modern-header .nav-link,
 .modern-header .date-text,
 .modern-header .logo-icon,
 .modern-header .mobile-menu-toggle,
-.modern-header .nav-link:hover,
-.modern-header .nav-link.active,
 .footer-icon-inline,
 .footer-team-link,
 .producto-precio,
@@ -510,12 +515,18 @@ button:hover,
 .modern-header .nav-link:hover,
 .modern-header .nav-link.active {
   background: transparent !important;
-  color: var(--app-surface) !important;
+  color: var(--app-on-wine) !important;
+}
+
+.modern-header .date-text,
+.modern-header .logo-icon,
+.modern-header .mobile-menu-toggle {
+  color: var(--app-gold) !important;
 }
 
 .modern-header .nav-link:hover,
 .modern-header .nav-link.active {
-  color: var(--app-accent) !important;
+  color: var(--app-gold) !important;
 }
 
 .modal-overlay,
@@ -793,8 +804,6 @@ button:hover,
 
 /* Special screens and semantic states stay inside the same palette. */
 .login-page,
-.forgot-password-page,
-.reset-password-page,
 .register-page,
 .login-container,
 .login-box {
@@ -810,8 +819,7 @@ button:hover,
 #login-container,
 .login-paper,
 .login-box,
-.forgot-password-container,
-.reset-password-container {
+.login-container {
   background: var(--app-surface) !important;
   border-color: var(--app-border) !important;
   box-shadow: var(--app-shadow) !important;
@@ -821,12 +829,8 @@ button:hover,
 #login-h2,
 .login-box h1,
 .login-box h2,
-.login-box h3,
-.forgot-password-container h1,
-.forgot-password-container h2,
-.reset-password-container h1,
-.reset-password-container h2 {
-  color: var(--app-ink) !important;
+.login-box h3 {
+  color: var(--app-text) !important;
   text-shadow: none !important;
 }
 
@@ -840,9 +844,7 @@ button:hover,
 }
 
 #login-form button,
-.login-box button,
-.forgot-password-container button,
-.reset-password-container button {
+.login-box button {
   background: var(--app-accent) !important;
   color: var(--app-surface) !important;
 }
@@ -978,7 +980,7 @@ button:hover,
 .menu-page .card-badge.agotado {
   background: var(--app-accent-soft) !important;
   border-color: var(--app-border) !important;
-  color: var(--app-ink) !important;
+  color: var(--app-text) !important;
 }
 
 .menu-page .back-button {
@@ -1117,16 +1119,16 @@ button:hover,
 
 .cocina-container .cocina-title,
 .mozo-container .mozo-title,
-.supervision-pedidos .supervision-header h1,
 .dashboard-container h1,
 .superadmin-dashboard h1 {
-  color: var(--app-ink) !important;
+  color: var(--app-text) !important;
 }
 
 .caja-container .caja-header h1,
 .cocina-container .cocina-header h1,
-.mozo-container .mozo-header h1 {
-  color: var(--app-surface) !important;
+.mozo-container .mozo-header h1,
+.supervision-pedidos .supervision-header h1 {
+  color: var(--app-on-wine) !important;
 }
 
 .cocina-container .cocina-subtitle,
@@ -1347,7 +1349,7 @@ button:hover,
 .superadmin-dashboard .dashboard-card h2,
 .superadmin-dashboard .resumen-card h3,
 .superadmin-dashboard .card-valor {
-  color: var(--app-ink) !important;
+  color: var(--app-text) !important;
 }
 
 .superadmin-dashboard .card-detalle,

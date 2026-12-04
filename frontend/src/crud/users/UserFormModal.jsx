@@ -21,7 +21,7 @@ const UserFormModal = (props) => {
     const { form, handleChange, handleSubmit, isEdit, open, onClose } = props;
   return (
     <>
-      <Dialog open={open} onClose={onClose} >
+      <Dialog className="user-form-dialog" open={open} onClose={onClose} maxWidth="sm" fullWidth>
         <DialogTitle>
           {isEdit ? "Editar Usuario" : "Crear Usuario"}
         </DialogTitle>

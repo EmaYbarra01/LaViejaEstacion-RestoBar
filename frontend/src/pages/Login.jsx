@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import './AccesoEmpleados.css';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import useUserStore from '../store/useUserStore';
 import PublicShell from '../components/PublicShell';
 
@@ -135,7 +135,9 @@ const handleSubmit = async (e) => {
                         {isLoading ? 'Ingresando...' : 'Ingresar'}
                     </button>
                 </form>
-                <Link to="/forgot-password" className="ae-forgot">¿Olvidaste tu contraseña?</Link>
+                <p className="ae-password-help" role="note">
+                    ¿Necesitás cambiar tu contraseña? Solicitalo al administrador o al Superadministrador.
+                </p>
             </div>
         </PublicShell>
     );

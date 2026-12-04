@@ -317,6 +317,20 @@
     gap: 10px;
     align-items: flex-start;
   }
+
+  .cocina-container {
+    min-width: 0;
+    padding: 84px 12px 20px;
+  }
+
+  .pedido-acciones {
+    flex-wrap: wrap;
+  }
+
+  .btn-accion,
+  .btn-actualizar {
+    min-height: 44px;
+  }
 }
 
 /* Animaciones de entrada */

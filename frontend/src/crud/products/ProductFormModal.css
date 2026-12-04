@@ -32,12 +32,46 @@
 }
 
 /* Estilos adicionales para mejorar la presentación */
-.MuiDialog-paper {
+.product-form-dialog .MuiDialog-paper {
     padding: 1rem;
+    width: calc(100% - 32px);
+    max-width: min(900px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    margin: 16px;
+    overflow-y: auto;
 }
 
-.MuiDialogTitle-root {
+.product-form-dialog .MuiDialogTitle-root {
     text-align: center;
     font-weight: bold;
     color: var(--app-accent-dark);
+}
+
+.product-form-dialog #product-form {
+    min-width: 0;
+}
+
+.product-form-dialog #product-form .MuiDialogContent-root {
+    overflow-x: hidden;
+}
+
+.product-form-dialog #product-form button {
+    min-height: 44px;
+}
+
+@media (max-width: 480px) {
+    .product-form-dialog .MuiDialog-paper {
+        width: calc(100% - 16px);
+        max-width: calc(100vw - 16px);
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        margin: 8px;
+        padding: 0.5rem;
+    }
+
+    .product-form-dialog .MuiDialogTitle-root {
+        padding: 16px;
+        font-size: 1.15rem;
+    }
 }

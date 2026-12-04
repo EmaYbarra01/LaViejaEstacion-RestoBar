@@ -22,7 +22,7 @@
 }
 
 .cierre-caja-modal {
-  background: white;
+  background: var(--app-surface);
   border-radius: 16px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   width: 100%;
@@ -45,8 +45,8 @@
 }
 
 .cierre-caja-header {
-  background: linear-gradient(135deg, var(--app-ink) 0%, #16213e 100%);
-  color: white;
+  background: var(--app-accent);
+  color: var(--app-surface);
   padding: 1.5rem 2rem;
   border-radius: 16px 16px 0 0;
   display: flex;
@@ -58,6 +58,7 @@
   margin: 0;
   font-size: 1.5rem;
   font-weight: 700;
+  font-family: var(--app-font-heading);
 }
 
 .btn-close-modal {
@@ -104,17 +105,18 @@
 }
 
 .form-section {
-  background: #f9fafb;
+  background: var(--app-surface-muted);
   border-radius: 12px;
   padding: 1.5rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--app-border);
 }
 
 .form-section h3 {
   margin: 0 0 1rem 0;
   font-size: 1.125rem;
-  color: #1f2937;
+  color: var(--app-text);
   font-weight: 700;
+  font-family: var(--app-font-heading);
 }
 
 .form-group {
@@ -124,7 +126,7 @@
 .form-group label {
   display: block;
   font-weight: 600;
-  color: #374151;
+  color: var(--app-text-muted);
   margin-bottom: 0.5rem;
   font-size: 0.95rem;
 }
@@ -134,19 +136,19 @@
 .form-group textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 2px solid #e5e7eb;
+  border: 2px solid var(--app-border);
   border-radius: 8px;
   font-size: 1rem;
-  color: #111827;
-  background-color: #ffffff;
-  caret-color: #111827;
-  -webkit-text-fill-color: #111827;
+  color: var(--app-text);
+  background-color: var(--app-surface);
+  caret-color: var(--app-text);
+  -webkit-text-fill-color: var(--app-text);
   transition: all 0.3s;
 }
 
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-  color: #9ca3af;
+  color: var(--app-text-muted);
   opacity: 1;
 }
 
@@ -157,8 +159,8 @@
 .form-group input.cierre-caja-input-time {
   background-color: var(--app-accent-soft);
   border-color: #f59e0b;
-  color: #92400e;
-  -webkit-text-fill-color: #92400e;
+  color: #714b12;
+  -webkit-text-fill-color: #714b12;
 }
 
 .form-group input.cierre-caja-input-time:focus {
@@ -195,14 +197,14 @@
 
 .desglose-item input {
   padding: 0.5rem;
-  border: 2px solid #e5e7eb;
+  border: 2px solid var(--app-border);
   border-radius: 6px;
   font-size: 0.95rem;
   text-align: center;
-  color: #111827;
-  background-color: #ffffff;
-  caret-color: #111827;
-  -webkit-text-fill-color: #111827;
+  color: var(--app-text);
+  background-color: var(--app-surface);
+  caret-color: var(--app-text);
+  -webkit-text-fill-color: var(--app-text);
 }
 
 .desglose-total {
@@ -224,7 +226,7 @@
 }
 
 .total-desglose strong {
-  color: #1f2937;
+  color: var(--app-text);
   font-size: 1rem;
 }
 
@@ -247,10 +249,10 @@
 
 .btn-toggle-todos {
   padding: 0.5rem 1rem;
-  background: white;
+  background: var(--app-surface);
   border: 2px solid var(--app-accent);
   border-radius: 6px;
-  color: #1f2937;
+  color: var(--app-text);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s;
@@ -266,7 +268,7 @@
 .empty-pedidos {
   padding: 2rem;
   text-align: center;
-  color: #9ca3af;
+  color: var(--app-text-muted);
   font-style: italic;
 }
 
@@ -279,8 +281,8 @@
 }
 
 .pedido-item-cierre {
-  background: white;
-  border: 2px solid #e5e7eb;
+  background: var(--app-surface);
+  border: 2px solid var(--app-border);
   border-radius: 10px;
   padding: 1rem;
   display: flex;
@@ -316,7 +318,7 @@
 
 .pedido-numero {
   font-weight: 700;
-  color: #1f2937;
+  color: var(--app-text);
   font-size: 1rem;
 }
 
@@ -324,7 +326,7 @@
   display: flex;
   gap: 1rem;
   font-size: 0.875rem;
-  color: #6b7280;
+  color: var(--app-text-muted);
 }
 
 .pedido-pago-info {
@@ -346,8 +348,8 @@
 }
 
 .metodo-badge.transferencia {
-  background: #dbeafe;
-  color: #1e40af;
+  background: #e9dfd0;
+  color: #543c34;
 }
 
 .pedido-total {
@@ -380,12 +382,12 @@
 }
 
 .resumen-item span {
-  color: #6b7280;
+  color: var(--app-text-muted);
   font-size: 0.95rem;
 }
 
 .resumen-item strong {
-  color: #1f2937;
+  color: var(--app-text);
   font-size: 1rem;
 }
 
@@ -425,9 +427,9 @@
 }
 
 .resumen-item.diferencia.sobrante {
-  background: #dbeafe;
-  border: 2px solid #3b82f6;
-  color: #1e40af;
+  background: #e2eee3;
+  border: 2px solid #8db59a;
+  color: #285d38;
 }
 
 .resumen-item.diferencia.faltante {
@@ -438,8 +440,8 @@
 
 .cierre-caja-footer {
   padding: 1.5rem 2rem;
-  background: #f9fafb;
-  border-top: 2px solid #e5e7eb;
+  background: var(--app-surface-muted);
+  border-top: 2px solid var(--app-border);
   border-radius: 0 0 16px 16px;
   display: flex;
   gap: 1rem;
@@ -458,19 +460,19 @@
 }
 
 .btn-cancelar {
-  background: white;
-  color: #6b7280;
-  border: 2px solid #e5e7eb;
+  background: var(--app-surface);
+  color: var(--app-text-muted);
+  border: 2px solid var(--app-border);
 }
 
 .btn-cancelar:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
+  background: var(--app-surface-muted);
+  border-color: var(--app-border);
 }
 
 .btn-realizar-cierre {
-  background: linear-gradient(135deg, var(--app-accent) 0%, var(--app-accent-dark) 100%);
-  color: white;
+  background: var(--app-accent);
+  color: var(--app-surface);
   box-shadow: 0 4px 12px rgba(79, 34, 43, 0.3);
 }
 
@@ -482,6 +484,26 @@
 .btn-realizar-cierre:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.employee-panel-night .cierre-caja-header {
+  background: var(--panel-wine);
+  color: var(--panel-cream);
+}
+
+.employee-panel-night .cierre-caja-header .btn-close-modal {
+  color: var(--panel-cream);
+}
+
+.employee-panel-night .cierre-caja-modal .btn-realizar-cierre {
+  background: var(--panel-wine);
+  color: var(--panel-cream);
+}
+
+.employee-panel-night .cierre-caja-modal input.cierre-caja-input-time {
+  background: #57401f !important;
+  color: #f3e7cd !important;
+  -webkit-text-fill-color: #f3e7cd !important;
 }
 
 @media (max-width: 1200px) {
@@ -518,5 +540,6 @@
   .btn-cancelar,
   .btn-realizar-cierre {
     width: 100%;
+    min-height: 44px;
   }
 }

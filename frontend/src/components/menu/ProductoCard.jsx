@@ -5,6 +5,7 @@
  */
 
 import React, { useState } from 'react';
+import { formatCurrency } from '../../utils/currencyFormatter';
 
 const FALLBACK_IMAGE = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="200"%3E%3Crect fill="%234f222b" width="300" height="200"/%3E%3Ctext fill="%23f3e7cd" x="50%25" y="50%25" text-anchor="middle" dy=".3em" font-family="Arial" font-size="16"%3EImagen No Disponible%3C/text%3E%3C/svg%3E';
 
@@ -14,8 +15,6 @@ const ProductoCard = ({ producto, onSelect }) => {
   const disponible = producto.disponible !== false && stock > 0;
   const agotado = stock <= 0;
   const stockBajo = stock > 0 && Number(producto.stockMinimo || 0) >= stock;
-
-  const formatPrice = (price) => `$${Number(price || 0).toFixed(2)}`;
 
   const getImageUrl = () => {
     if (!producto.imagenUrl || imageError) {
@@ -38,7 +37,7 @@ const ProductoCard = ({ producto, onSelect }) => {
       </div>
       <div className="mv-card-head">
         <h3 className="mv-card-name">{producto.nombre}</h3>
-        <span className="mv-card-price">{formatPrice(producto.precio)}</span>
+        <span className="mv-card-price">${formatCurrency(producto.precio)}</span>
       </div>
       <p className="mv-card-desc">{producto.descripcion}</p>
       <div className="mv-card-foot pd-card-foot">

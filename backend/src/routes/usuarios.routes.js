@@ -5,6 +5,7 @@ import {
     obtenerUsuariosPorRol,
     crearUsuario,
     actualizarUsuario,
+    restablecerPasswordUsuario,
     eliminarUsuario,
     login,
     getMe
@@ -38,6 +39,12 @@ router.get('/usuarios/:id', verificarToken, obtenerUnUsuario);
 // HU12: Crear, editar usuarios y asignar roles (Solo Administrador y Gerente)
 router.post('/usuarios', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), validarUsuario, crearUsuario);
 router.put('/usuarios/:id', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), validarUsuario, actualizarUsuario);
+router.patch(
+    '/usuarios/:id/password',
+    verificarToken,
+    verificarRol(['SuperAdministrador']),
+    restablecerPasswordUsuario
+);
 
 // Eliminar usuario (Solo Administrador)
 router.delete('/usuarios/:id', verificarToken, verificarRol(['SuperAdministrador']), eliminarUsuario);
@@ -45,8 +52,5 @@ router.delete('/usuarios/:id', verificarToken, verificarRol(['SuperAdministrador
 // TODO: Implementar estas rutas cuando se implementen las funciones
 // HU12: Activar/desactivar usuario
 // router.patch('/usuarios/:id/estado', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), activarDesactivarUsuario);
-
-// Cambiar contraseña (el usuario puede cambiar la suya propia o admin puede cambiar cualquiera)
-// router.patch('/usuarios/:id/password', verificarToken, cambiarPassword);
 
 export default router;    

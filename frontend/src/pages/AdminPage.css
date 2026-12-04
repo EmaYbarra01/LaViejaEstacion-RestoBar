@@ -750,3 +750,53 @@
   font-size: 0.95rem;
   color: var(--app-text);
 }
+
+.table-container,
+.admin-table-container {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 480px) {
+  .admin-container,
+  .admin-page {
+    min-width: 0;
+    padding: 0.75rem;
+  }
+
+  .admin-header,
+  .admin-page-header {
+    padding: 1rem;
+  }
+
+  .admin-controls {
+    padding: 1rem;
+  }
+
+  .search-container {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filter-buttons {
+    justify-content: flex-start;
+  }
+
+  .filter-btn,
+  .btn-view,
+  .edit-button,
+  .delete-button {
+    min-height: 44px;
+  }
+
+  .action-buttons {
+    flex-direction: row;
+  }
+
+  .edit-button,
+  .delete-button {
+    min-width: 0 !important;
+    flex: 1 1 100%;
+  }
+}

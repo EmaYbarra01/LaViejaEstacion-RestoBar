@@ -1,7 +1,7 @@
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import { useEffect, useState } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import EntrarPage from "./pages/EntrarPage";
 import MenuPage from "./pages/MenuPage";
@@ -12,8 +12,6 @@ import EquipoDesarrollo from "./pages/EquipoDesarrollo";
 import AdminPage from "./pages/AdminPage";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
 import Reservas from "./pages/Reservas";
 import Mozo from "./pages/Mozo";
 import SupervisionPedidos from "./pages/SupervisionPedidos";
@@ -30,6 +28,7 @@ import AdminReservas from "./pages/AdminReservas";
 import CalendarioReservas from "./pages/CalendarioReservas";
 import MisReservas from "./pages/MisReservas";
 import Empleados from "./pages/Empleados";
+import AdminPasswordResets from "./pages/AdminPasswordResets";
 import Dashboard from "./pages/Dashboard";
 import SuperadminDashboard from "./pages/SuperadminDashboard";
 import Reportes from "./pages/Reportes";
@@ -37,8 +36,8 @@ import EmployeePanelLayout from "./components/EmployeePanelLayout";
 import { AccessibilityProvider, AccessibilityTrigger } from "./components/AccessibilityWidget";
 
 const employeePaths = ['/admin', '/mozo', '/supervision-pedidos', '/encargado-cocina', '/caja'];
-const customerPaths = ['/', '/entrar', '/menu', '/menu-digital', '/reservas', '/servicios', '/quienes-somos', '/equipo-desarrollo', '/login', '/forgot-password', '/reset-password', '/register', '/mis-reservas'];
-const standaloneTriggerPaths = ['/reset-password', '/register', '/mis-reservas'];
+const customerPaths = ['/', '/entrar', '/menu', '/menu-digital', '/reservas', '/servicios', '/quienes-somos', '/equipo-desarrollo', '/login', '/register', '/mis-reservas'];
+const standaloneTriggerPaths = ['/register', '/mis-reservas'];
 
 function App() {
   const location = useLocation();
@@ -46,7 +45,7 @@ function App() {
     localStorage.getItem("app-theme") === "night"
   ));
   const isEmployeePath = employeePaths.some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`));
-  const hideChrome = ["/", "/entrar", "/menu", "/menu-digital", "/reservas", "/servicios", "/quienes-somos", "/equipo-desarrollo", "/login", "/forgot-password", "/reset-password"].includes(location.pathname) || isEmployeePath;
+  const hideChrome = ["/", "/entrar", "/menu", "/menu-digital", "/reservas", "/servicios", "/quienes-somos", "/equipo-desarrollo", "/login"].includes(location.pathname) || isEmployeePath;
   const toggleNightMode = () => setIsNightMode((current) => !current);
 
   // Inicializar la autenticación al cargar la aplicación
@@ -162,8 +161,8 @@ function App() {
           } />
           <Route path="/login" element={<Login isNightMode={isNightMode} onToggleNightMode={toggleNightMode} />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword isNightMode={isNightMode} onToggleNightMode={toggleNightMode} />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
+          <Route path="/reset-password" element={<Navigate to="/login" replace />} />
           <Route path="/admin" element={
             <ProtectedRoute role={["SuperAdministrador", "Gerente"]}>
                 <AdminPage
@@ -184,6 +183,11 @@ function App() {
             <Route path="empleados" element={
               <ProtectedRoute role={["SuperAdministrador", "Gerente"]}>
                 <Empleados />
+              </ProtectedRoute>
+            } />
+            <Route path="usuarios" element={
+              <ProtectedRoute role={["SuperAdministrador"]}>
+                <AdminPasswordResets />
               </ProtectedRoute>
             } />
             <Route path="reportes" element={

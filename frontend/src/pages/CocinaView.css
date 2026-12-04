@@ -358,6 +358,31 @@
   .tab-btn {
     flex: 1;
   }
+
+  .cocina-view {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .cocina-filters,
+  .filtros-tabs {
+    max-width: 100%;
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .cocina-filters button,
+  .filtros-tabs .tab-btn {
+    min-height: 44px;
+  }
+
+  .pedidos-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  }
+
+  .pedido-card {
+    min-width: 0;
+  }
 }
 
 .employee-panel-night .cocina-view,

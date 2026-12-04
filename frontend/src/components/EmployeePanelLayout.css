@@ -1,21 +1,21 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap');
 
 .employee-panel {
-  --panel-wine: #4f222b;
-  --panel-dark: #3b2428;
-  --panel-soft: #64303a;
-  --panel-cream: #f3e7cd;
-  --panel-beige: #ead9b0;
-  --panel-gold: #c9a96a;
+  --panel-wine: var(--app-accent);
+  --panel-dark: var(--app-ink);
+  --panel-soft: var(--app-accent-dark);
+  --panel-cream: var(--app-surface);
+  --panel-beige: var(--app-accent-soft);
+  --panel-gold: var(--app-gold);
   display: grid;
   grid-template-columns: 238px minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
-  color: #3d3030;
+  color: var(--app-text);
   background:
     linear-gradient(rgba(217, 196, 154, 0.78), rgba(217, 196, 154, 0.88)),
     url('/menu-background.png') center / cover fixed no-repeat;
-  font-family: Montserrat, Arial, sans-serif;
+  font-family: var(--app-font-body);
 }
 .employee-sidebar {
   display: flex;
@@ -44,7 +44,7 @@
 }
 
 .employee-topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 0 26px; border-bottom: 1px solid rgba(100,47,58,.15); background: rgba(255,250,241,.96); backdrop-filter: blur(10px); }
-.employee-topbar h1 { margin: 0; color: var(--panel-dark); font: 700 30px "Playfair Display", Georgia, serif; letter-spacing: 2px; }
+.employee-topbar h1 { margin: 0; color: var(--panel-dark); font: 700 30px var(--app-font-heading); letter-spacing: 2px; }
 .employee-top-actions { position: absolute; top: 8px; right: 22px; display: flex; align-items: center; gap: 8px; }
 .employee-clock { display: grid; gap: 2px; margin-right: 4px; color: var(--panel-wine); text-align: right; }
 .employee-clock span { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
@@ -64,14 +64,14 @@
 }
 
 .employee-content-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
-.employee-content-heading h2 { margin: 0; color: var(--panel-dark); font: 700 38px "Playfair Display", Georgia, serif; }
+.employee-content-heading h2 { margin: 0; color: var(--panel-dark); font: 700 38px var(--app-font-heading); }
 .employee-content-heading p { margin: 5px 0 0; color: #75605a; font-size: 14px; }
 .employee-content-heading > span { padding: 8px 12px; border-radius: 20px; color: var(--panel-dark); background: rgba(184,154,100,.22); font-size: 11px; }
 .employee-page-content > * { max-width: none; }
 .employee-footer { display: flex; align-items: center; justify-content: center; border-top: 1px solid rgba(71,35,45,.28); color: var(--panel-dark); background: rgba(255,250,241,.8); font-size: 12px; font-weight: 600; letter-spacing: .7px; }
 .employee-panel-night {
   --panel-wine: #64303a;
-  --panel-dark: #f3e7cd;
+  --panel-dark: var(--app-ink);
   --panel-soft: #8a5a1f;
   --panel-cream: #f3e7cd;
   --panel-beige: #382a26;
@@ -149,7 +149,7 @@
 .approved-dashboard-actions button { padding: 8px 14px; border: 0; border-radius: 6px; color: var(--panel-cream); background: var(--panel-wine); cursor: pointer; font-weight: 600; }
 .approved-dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .approved-info-card { min-height: 132px; padding: 14px; border: 1px solid rgba(100,47,58,.15); border-radius: 10px; background: rgba(255,250,241,.88); box-shadow: 0 5px 15px rgba(71,35,45,.06); }
-.approved-info-card h3 { margin: 0 0 10px; color: var(--panel-wine); font: 700 21px "Playfair Display", Georgia, serif; }
+.approved-info-card h3 { margin: 0 0 10px; color: var(--panel-wine); font: 700 21px var(--app-font-heading); }
 .approved-rows { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(100,47,58,.12); font-size: 13px; }
 .approved-rows:last-child { border-bottom: 0; }
 .approved-rows strong { color: var(--panel-wine); }
@@ -249,7 +249,7 @@
 .employee-page-content .admin-reservas-header h1 {
   margin: 0;
   color: var(--panel-wine) !important;
-  font: 700 1.65rem "Playfair Display", Georgia, serif;
+  font: 700 1.65rem var(--app-font-heading);
   letter-spacing: 0;
   text-transform: none;
   text-shadow: none;
@@ -499,7 +499,7 @@
 .employee-page-content .calendario-navegacion .mes-año {
   margin: 0;
   color: var(--panel-wine) !important;
-  font: 700 1.35rem "Playfair Display", Georgia, serif;
+  font: 700 1.35rem var(--app-font-heading);
   letter-spacing: 0;
 }
 
@@ -601,7 +601,7 @@
 .employee-page-content .admin-page-title {
   margin: 0;
   color: var(--panel-dark) !important;
-  font: 700 26px "Playfair Display", Georgia, serif;
+  font: 700 26px var(--app-font-heading);
 }
 
 .employee-page-content .products-filters {
@@ -642,13 +642,13 @@
 }
 
 .employee-page-content .admin-table th {
-  color: var(--panel-dark) !important;
-  background: var(--panel-beige) !important;
+  color: var(--panel-cream) !important;
+  background: var(--panel-wine) !important;
   font-weight: 700;
 }
 
 .employee-page-content .admin-table td {
-  color: #3d3030 !important;
+  color: var(--panel-dark) !important;
   background: rgba(255, 250, 241, 0.88) !important;
 }
 
@@ -688,7 +688,7 @@
 
 .employee-page-content .cocina-title {
   color: var(--panel-dark) !important;
-  font: 700 26px "Playfair Display", Georgia, serif;
+  font: 700 26px var(--app-font-heading);
 }
 
 .employee-page-content .cocina-subtitle {
@@ -787,7 +787,11 @@
   box-shadow: 0 5px 15px rgba(71,35,45,.06) !important;
 }
 .employee-page-content .admin-table thead,
-.employee-page-content .admin-table th,
+.employee-page-content .admin-table th {
+  color: var(--panel-cream) !important;
+  border-color: rgba(100,47,58,.15) !important;
+  background: var(--panel-wine) !important;
+}
 .employee-page-content .data-table > div,
 .employee-page-content .tabla-header,
 .employee-page-content .table-header {
@@ -962,9 +966,9 @@
 .employee-panel-night .employees-table-container .MuiTableCell-head,
 .employee-panel-night .employee-page-content .table-header,
 .employee-panel-night .employee-page-content .tabla-header {
-  color: #d9c49a !important;
+  color: var(--panel-cream) !important;
   border-bottom-color: rgba(201, 169, 106, 0.24) !important;
-  background: #2f2320 !important;
+  background: var(--panel-wine) !important;
 }
 .employee-panel-night .admin-table td,
 .employee-panel-night .tabla-reservas td,
@@ -1047,4 +1051,339 @@
 .employee-panel-night .employee-page-content .employees-table-container .MuiTableCell-body {
   color: #f3e7cd !important;
   background: transparent !important;
+}
+
+.employee-page-content .mozo-tabs,
+.employee-page-content .cuenta-view {
+  color: var(--panel-dark);
+  background: var(--app-surface-muted);
+}
+
+.employee-page-content .mozo-tabs {
+  border-color: var(--app-border);
+}
+
+.employee-page-content .mozo-tabs .tab-button.active {
+  color: var(--panel-wine);
+  border-bottom-color: var(--panel-wine);
+  background: var(--panel-beige);
+}
+
+.employee-page-content .cuenta-header,
+.employee-page-content .cuenta-detalle,
+.employee-page-content .cuenta-pedido-item,
+.employee-page-content .pedidos-panel {
+  color: var(--app-text);
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+.employee-page-content .panel-header,
+.employee-page-content .ticket-acciones {
+  color: var(--app-text);
+  background: var(--app-surface-muted);
+  border-color: var(--app-border);
+}
+
+.employee-page-content .cuenta-header h2,
+.employee-page-content .cuenta-detalle h3,
+.employee-page-content .cuenta-card-numero,
+.employee-page-content .cuenta-card-productos,
+.employee-page-content .cuenta-card-total {
+  color: var(--panel-wine);
+}
+
+.employee-panel-night .employee-page-content .mozo-tabs,
+.employee-panel-night .employee-page-content .cuenta-view,
+.employee-panel-night .employee-page-content .cuenta-header,
+.employee-panel-night .employee-page-content .cuenta-detalle,
+.employee-panel-night .employee-page-content .cuenta-pedido-item,
+.employee-panel-night .employee-page-content .pedidos-panel,
+.employee-panel-night .employee-page-content .panel-header,
+.employee-panel-night .employee-page-content .ticket-acciones,
+.employee-panel-night .employee-page-content .caja-content {
+  color: var(--panel-cream) !important;
+  background: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+}
+
+.employee-panel-night .employee-page-content .cuenta-card-numero,
+.employee-panel-night .employee-page-content .cuenta-card-productos,
+.employee-panel-night .employee-page-content .cuenta-card-total {
+  color: var(--panel-cream) !important;
+}
+
+.employee-nav-toggle {
+  display: none;
+}
+
+.employee-nav-backdrop {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .employee-panel {
+    display: block;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .employee-sidebar {
+    position: fixed;
+    z-index: 1200;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(310px, 86vw);
+    height: 100vh;
+    height: 100dvh;
+    padding-top: calc(16px + env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.28);
+    visibility: hidden;
+    transform: translateX(-105%);
+    transition: transform 0.25s ease, visibility 0.25s ease;
+  }
+
+  .employee-sidebar-open {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .employee-brand img {
+    width: 76px;
+    height: 76px;
+  }
+
+  .employee-nav {
+    overflow: visible;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .employee-nav-link {
+    min-height: 48px;
+  }
+
+  .employee-nav-backdrop {
+    position: fixed;
+    z-index: 1190;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(25, 16, 18, 0.58);
+  }
+
+  .employee-main {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .employee-topbar {
+    position: sticky;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 8px;
+    min-height: 68px;
+    padding: 8px 12px;
+  }
+
+  .employee-nav-toggle {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--app-border);
+    border-radius: 9px;
+    color: var(--panel-cream);
+    background: var(--panel-wine);
+    font-size: 19px;
+    cursor: pointer;
+  }
+
+  .employee-topbar h1 {
+    min-width: 0;
+    font-size: clamp(14px, 3.8vw, 20px);
+    letter-spacing: 0.3px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .employee-top-actions {
+    position: static;
+    top: auto;
+    right: auto;
+    gap: 6px;
+    transform: none;
+  }
+
+  .employee-clock {
+    display: none;
+  }
+
+  .employee-theme-toggle,
+  .employee-logout {
+    min-height: 44px;
+  }
+
+  .employee-theme-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
+  .employee-logout {
+    min-width: 72px;
+    padding: 8px 10px;
+  }
+
+  .employee-content {
+    min-height: 0;
+    overflow: visible;
+    padding: 16px;
+  }
+
+  .employee-content-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .employee-content-heading h2 {
+    font-size: clamp(28px, 7vw, 36px);
+    overflow-wrap: anywhere;
+  }
+
+  .employee-page-content {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .employee-page-content .table-container,
+  .employee-page-content .admin-table-container,
+  .employee-page-content .tabla-container,
+  .employee-page-content .employees-table-container,
+  .employee-page-content .password-resets-table-wrap,
+  .employee-page-content .report-table {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .employee-page-content .admin-table-container .admin-table,
+  .employee-page-content .table-container .admin-table,
+  .employee-page-content .employees-table-container table {
+    min-width: 640px;
+  }
+
+  .employee-page-content .admin-reservas-page .tabla-reservas {
+    min-width: 0;
+  }
+
+  .employee-page-content .calendario-reservas-page {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .employee-page-content .calendario-container {
+    height: auto;
+  }
+
+  .employee-page-content .calendario-grid-container {
+    overflow: visible;
+  }
+
+  .employee-page-content .reportes-content {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .employee-page-content button,
+  .employee-page-content [role="button"] {
+    min-height: 44px;
+  }
+
+  .employee-page-content input:not([type="checkbox"]):not([type="radio"]),
+  .employee-page-content select {
+    min-height: 44px;
+    max-width: 100%;
+  }
+
+  .employee-page-content .mozo-tabs,
+  .employee-page-content .filtros-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .employee-page-content .admin-controls,
+  .employee-page-content .calendario-navegacion {
+    flex-wrap: wrap;
+  }
+
+  .employee-page-content .mozo-tabs .tab-button,
+  .employee-page-content .filtros-tabs .tab-btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .employee-topbar {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 5px;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .employee-topbar h1 {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+
+  .employee-content {
+    padding: 12px;
+  }
+
+  .employee-content-heading {
+    margin-bottom: 12px;
+  }
+
+  .employee-page-content .admin-header,
+  .employee-page-content .admin-reservas-header,
+  .employee-page-content .calendario-header,
+  .employee-page-content .admin-controls,
+  .employee-page-content .filtros-container,
+  .employee-page-content .calendario-navegacion {
+    padding: 12px;
+  }
+
+  .employee-page-content .calendario-grid-container {
+    padding: 6px;
+  }
+
+  .employee-page-content .calendario-grid-container .dia-semana-header {
+    padding: 4px 1px;
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+
+  .employee-page-content .calendario-grid-container .dias-grid,
+  .employee-page-content .calendario-grid-container .dias-semana {
+    gap: 2px;
+  }
+
+  .employee-page-content .calendario-grid-container .dia-celda {
+    min-width: 0;
+    padding: 4px 2px;
+    border-radius: 6px;
+  }
 }

@@ -39,7 +39,7 @@ const ProductFormModal = (props) => {
     ];
     
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+        <Dialog className="product-form-dialog" open={open} onClose={onClose} maxWidth="md" fullWidth>
             <DialogTitle sx={{ bgcolor: '#667eea', color: 'white', fontWeight: 'bold' }}>
                 {isEdit ? "Editar producto" : "Crear nuevo producto"}
             </DialogTitle>

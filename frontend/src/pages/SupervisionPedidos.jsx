@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import useUserStore from '../store/useUserStore';
 import PedidoDetalleLectura from '../components/mozo/PedidoDetalleLectura';
+import { formatCurrency } from '../utils/currencyFormatter';
 import './SupervisionPedidos.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
@@ -63,7 +64,7 @@ const SupervisionPedidos = () => {
           >
             <span className="supervision-pedido-mesa">Mesa {pedido.numeroMesa || 'S/N'}</span>
             <span className="supervision-pedido-numero">{pedido.numeroPedido || 'Pedido'}</span>
-            <span className="supervision-pedido-total">${Number(pedido.total || 0).toLocaleString('es-AR')}</span>
+            <span className="supervision-pedido-total">${formatCurrency(pedido.total)}</span>
             <span className="supervision-pedido-estado">{pedido.estado}</span>
           </button>
         ))}

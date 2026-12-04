@@ -1,6 +1,8 @@
 /* Estilos comunes de las páginas públicas rediseñadas (Reservas, Servicios, Quiénes somos, Acceso empleados) */
 .ps-page { --mv-field: rgba(255, 255, 255, .7); --ps-danger: #8f2323; }
 .ps-page.mv-night { --mv-field: rgba(243, 231, 205, .08); --ps-danger: #ff9a9a; }
+.mv-nav-toggle,
+.mv-nav-backdrop { display: none; }
 
 .ps-main { position: relative; z-index: 1; padding: 200px 20px 40px; }
 .ps-container { max-width: 1200px; margin: 0 auto; }
@@ -29,3 +31,178 @@
 .mv-night .ps-field input[type="date"], .mv-night .ps-field input[type="time"] { color-scheme: dark; }
 
 .ps-msg { margin-bottom: 22px; padding: 14px 18px; border: 1px solid rgba(160, 40, 40, .5); border-radius: 10px; background: rgba(160, 40, 40, .18); color: var(--ps-danger); font-size: .92rem; font-weight: 600; }
+
+@media (max-width: 768px) {
+  .ps-main {
+    padding: calc(158px + env(safe-area-inset-top)) 14px 28px;
+  }
+
+  .mv-brand,
+  .mv-datetime,
+  .mv-nav-toggle {
+    position: absolute;
+  }
+
+  .mv-actions {
+    position: static;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 18px auto 0;
+  }
+
+  .mv-round {
+    width: 48px;
+    height: 48px;
+  }
+
+  .mv-round svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .mv-go-top {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: 48px;
+    height: 48px;
+  }
+
+  .mv-copyright {
+    position: static;
+    margin: 18px 12px 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .ps-head {
+    margin-bottom: 24px;
+  }
+
+  .ps-head h1 {
+    font-size: clamp(2rem, 9vw, 3rem);
+    letter-spacing: 2px;
+    overflow-wrap: anywhere;
+  }
+
+  .ps-head p {
+    font-size: 0.95rem;
+    letter-spacing: 0.5px;
+    line-height: 1.5;
+  }
+
+  .ps-section-title {
+    margin-bottom: 18px;
+    font-size: clamp(1.5rem, 7vw, 2rem);
+    letter-spacing: 1px;
+  }
+
+  .ps-btn {
+    min-height: 48px;
+    max-width: 100%;
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .mv-nav-toggle {
+    position: absolute;
+    z-index: 24;
+    top: 104px;
+    right: 12px;
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border: 1px solid var(--mv-line) !important;
+    border-radius: 10px;
+    background: var(--mv-wine) !important;
+    color: var(--mv-cream) !important;
+    font-size: 21px;
+    cursor: pointer;
+  }
+
+  .mv-nav-toggle:focus-visible {
+    outline: 3px solid var(--mv-gold);
+    outline-offset: 2px;
+  }
+
+  .mv-nav-backdrop {
+    position: fixed;
+    z-index: 21;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgba(25, 16, 18, 0.58);
+  }
+
+  .mv-nav-toggle {
+    display: grid;
+  }
+
+  .ps-page .mv-navigation {
+    position: fixed;
+    z-index: 22;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    display: flex;
+    width: min(320px, 86vw);
+    max-height: none;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+    margin: 0;
+    padding: calc(92px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-left: 1px solid var(--mv-line);
+    background: var(--mv-card);
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.24);
+    visibility: hidden;
+    transform: translateX(105%);
+    transition: transform 0.25s ease, visibility 0.25s ease;
+  }
+
+  .ps-page .mv-navigation.mobile-open {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .ps-page .mv-navigation a {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: var(--mv-text);
+    font-size: 0.95rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ps-page .mv-navigation a.active {
+    background: var(--mv-wine);
+    color: var(--mv-cream);
+  }
+}
+
+@media (max-width: 480px) {
+  .ps-main {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .ps-main {
+    padding-top: calc(154px + env(safe-area-inset-top));
+  }
+
+  .ps-panel {
+    border-radius: 12px;
+  }
+
+  .ps-head h1 {
+    letter-spacing: 1px;
+  }
+
+}

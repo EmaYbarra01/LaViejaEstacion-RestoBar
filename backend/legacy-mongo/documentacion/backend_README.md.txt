@@ -2,6 +2,8 @@
 
 Backend API REST construido con Node.js, Express y MongoDB para gestión de productos, usuarios y ventas.
 
+> Documento histórico de la implementación MongoDB. La recuperación de contraseña por Gmail/correo descrita aquí fue retirada; en la aplicación actual la gestiona Superadmin desde el panel.
+
 ## 🚀 Tecnologías
 
 - **Node.js** - Entorno de ejecución
@@ -11,14 +13,14 @@ Backend API REST construido con Node.js, Express y MongoDB para gestión de prod
 - **bcryptjs** - Encriptación de contraseñas
 - **jsonwebtoken** - Autenticación JWT
 - **express-validator** - Validación de datos
-- **nodemailer** - Envío de correos electrónicos
+- **nodemailer** - Envío de notificaciones por correo (no restablece contraseñas)
 - **dotenv** - Variables de entorno
 
 ## 📋 Requisitos previos
 
 - Node.js (v22 o superior)
 - MongoDB (local o Atlas)
-- Cuenta de Gmail (para recuperación de contraseñas)
+- Cuenta SMTP/Gmail (solo para notificaciones de reservas/pedidos)
 
 ## 🔧 Instalación
 
@@ -72,59 +74,9 @@ JWT_SECRET=tu_clave_secreta_aqui
 
 > 💡 **Tip**: Usa `.env.example` como plantilla. Nunca subas tu archivo `.env` al repositorio.
 
-## 📧 Configuración de Gmail para Nodemailer
+## 📧 Notificaciones por correo
 
-Para poder enviar correos electrónicos de recuperación de contraseña, necesitas configurar una **Contraseña de Aplicación** en tu cuenta de Gmail:
-
-### Paso 1: Habilitar verificación en dos pasos
-
-1. Ve a tu [Cuenta de Google](https://myaccount.google.com/)
-2. Selecciona **Seguridad** en el menú lateral
-3. En "Cómo inicias sesión en Google", selecciona **Verificación en dos pasos**
-4. Sigue las instrucciones para habilitar la verificación en dos pasos
-
-### Paso 2: Crear una Contraseña de Aplicación
-
-1. Una vez habilitada la verificación en dos pasos, regresa a **Seguridad**
-2. En "Cómo inicias sesión en Google", selecciona **Contraseñas de aplicaciones**
-3. Es posible que tengas que iniciar sesión nuevamente
-4. En la parte inferior, selecciona **Aplicación** y elige "Correo"
-5. Selecciona **Dispositivo** y elige "Otro (nombre personalizado)"
-6. Escribe un nombre descriptivo (ejemplo: "Backend CRUD API")
-7. Haz clic en **Generar**
-8. Gmail te mostrará una contraseña de 16 caracteres
-9. **Copia esta contraseña** (no podrás verla de nuevo)
-
-### Paso 3: Configurar en el archivo .env
-
-Usa la contraseña generada en tu archivo `.env`:
-
-```env
-EMAIL_USER=tu.email@gmail.com
-EMAIL_PASS=xxxx xxxx xxxx xxxx  # La contraseña de 16 caracteres generada
-EMAIL_FROM=tu.email@gmail.com
-```
-
-> ⚠️ **Importante**:
-> - NO uses tu contraseña normal de Gmail
-> - La contraseña de aplicación tiene 16 caracteres (puede tener espacios)
-> - Mantén este archivo `.env` privado (ya está en `.gitignore`)
-
-### Solución de problemas comunes
-
-**Error: "Invalid login"**
-- Verifica que la verificación en dos pasos esté habilitada
-- Asegúrate de usar la contraseña de aplicación, no tu contraseña normal
-- Verifica que el email en `EMAIL_USER` sea correcto
-
-**Error: "Username and Password not accepted"**
-- Crea una nueva contraseña de aplicación
-- Verifica que no haya espacios extra al copiar la contraseña
-
-**Los correos no llegan**
-- Revisa la carpeta de spam
-- Verifica que `EMAIL_FROM` use el mismo email que `EMAIL_USER`
-- Verifica la configuración del servicio de nodemailer
+Nodemailer puede seguir configurándose para notificaciones no relacionadas con contraseñas. No enviar solicitudes de recuperación: el flujo público por correo/token y sus endpoints fueron retirados. Los cambios de contraseña se gestionan desde el panel de Superadmin.
 
 ## 📁 Estructura del proyecto
 
@@ -173,8 +125,7 @@ la-vieja-estacion-restobar/
 ```
 POST   /api/auth/login              # Login de usuario
 POST   /api/auth/register           # Registro de usuario
-POST   /api/auth/forgot-password    # Solicitar recuperación de contraseña
-POST   /api/auth/reset-password     # Resetear contraseña con token
+# Los endpoints públicos de recuperación por email/token ya no existen
 ```
 
 ### Usuarios
@@ -222,7 +173,7 @@ npm run dev        # Iniciar servidor en desarrollo (con nodemon)
 
 - Todas las contraseñas se encriptan con bcrypt antes de guardarse
 - Los tokens JWT tienen una expiración de 24 horas
-- Los tokens de recuperación de contraseña expiran en 1 hora
+- El restablecimiento de contraseña se gestiona desde el panel de Superadmin
 - El stock de productos se actualiza automáticamente al crear una venta
 - El servidor exige `MONGODB_URI`; si falta, no usa localhost por defecto
 
