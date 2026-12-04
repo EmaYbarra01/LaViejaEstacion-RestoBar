@@ -5,6 +5,12 @@ export function formatearEntradaFecha(valor) {
   return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
 }
 
+export function mesPermitido(valor) {
+  if (valor === '') return true;
+  if (!/^\d{1,2}$/.test(valor)) return false;
+  return valor.length === 1 || (Number(valor) >= 1 && Number(valor) <= 12);
+}
+
 export function fechaISO(texto) {
   const valor = texto.trim();
   const partes = /^\d{8}$/.test(valor)
