@@ -2,6 +2,8 @@ import { useState } from 'react';
 import apiClient from '../../api/apiClient';
 import ReportePDF from './ReportePDF';
 import { reportRows } from './reportData';
+import FechaManual from '../FechaManual';
+import { fechaISO, fechaTexto } from '../../utils/fechaManual';
 import './EmpleadosReports.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
@@ -11,18 +13,25 @@ function EmpleadosReports() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [dateRange, setDateRange] = useState({
-    startDate: new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split('T')[0],
-    endDate: new Date().toISOString().split('T')[0]
+    startDate: fechaTexto(new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split('T')[0]),
+    endDate: fechaTexto(new Date().toISOString().split('T')[0])
   });
 
   const handleGenerateReport = async () => {
+    const inicio = fechaISO(dateRange.startDate);
+    const fin = fechaISO(dateRange.endDate);
+    if (!inicio || !fin || inicio > fin) {
+      setData(null);
+      setError('Ingresá un rango de fechas válido en formato DD/MM/AAAA.');
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
 
       const params = new URLSearchParams();
-      params.append('fechaInicio', dateRange.startDate);
-      params.append('fechaFin', dateRange.endDate);
+      params.append('fechaInicio', inicio);
+      params.append('fechaFin', fin);
 
       const response = await apiClient.get(`${API_URL}/reportes/empleados?${params}`, {
         withCredentials: true
@@ -48,20 +57,22 @@ function EmpleadosReports() {
 
       <div className="report-filters">
         <div className="filter-group">
-          <label>Desde</label>
-          <input 
-            type="date"
+          <label htmlFor="reporte-empleados-desde">Desde</label>
+          <FechaManual
+            id="reporte-empleados-desde"
+            label="fecha inicial"
             value={dateRange.startDate}
-            onChange={(e) => setDateRange({...dateRange, startDate: e.target.value})}
+            onChange={(valor) => setDateRange(prev => ({...prev, startDate: valor}))}
           />
         </div>
 
         <div className="filter-group">
-          <label>Hasta</label>
-          <input 
-            type="date"
+          <label htmlFor="reporte-empleados-hasta">Hasta</label>
+          <FechaManual
+            id="reporte-empleados-hasta"
+            label="fecha final"
             value={dateRange.endDate}
-            onChange={(e) => setDateRange({...dateRange, endDate: e.target.value})}
+            onChange={(valor) => setDateRange(prev => ({...prev, endDate: valor}))}
           />
         </div>
 

@@ -46,6 +46,8 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import Swal from 'sweetalert2';
 import { formatCurrency } from '../utils/currencyFormatter';
+import FechaManual from '../components/FechaManual';
+import { fechaISO } from '../utils/fechaManual';
 import "./AdminPage.css";
 
 const Empleados = () => {
@@ -56,7 +58,10 @@ const Empleados = () => {
   
   const [empleados, setEmpleados] = useState([]);
   const [filtroEstado, setFiltroEstado] = useState("todos");
-  const [fechaEstado, setFechaEstado] = useState("");
+  const [fechaEstadoTexto, setFechaEstadoTexto] = useState("");
+  const hoyArgentina = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const fechaIngresada = fechaISO(fechaEstadoTexto);
+  const fechaEstado = fechaIngresada && fechaIngresada <= hoyArgentina ? fechaIngresada : "";
   const [historialEstados, setHistorialEstados] = useState(null);
   const [errorHistorial, setErrorHistorial] = useState("");
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
@@ -544,7 +549,7 @@ const Empleados = () => {
     setOpenModal(true);
   };
 
-  const esHistorico = isSuperAdmin && Boolean(fechaEstado);
+  const esHistorico = isSuperAdmin && Boolean(fechaEstadoTexto);
   const empleadosVisibles = esHistorico ? (historialEstados?.empleados || []) : empleados;
   const empleadosActivos = empleadosVisibles.filter((empleado) => empleado.activo).length;
   const empleadosFiltrados = empleadosVisibles.filter((empleado) => (
@@ -557,7 +562,6 @@ const Empleados = () => {
       monto: getSalarioInforme(empleado)
     }));
   const totalPagoInforme = pagosInforme.reduce((total, { monto }) => total + monto, 0);
-  const hoyArgentina = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const cerrarMenuEmpleado = () => {
     setAnchorEl(null);
     setMenuEmpleado(null);
@@ -642,22 +646,25 @@ const Empleados = () => {
             </div>
             <div className="products-filter-field" style={{ flex: "0 1 220px" }}>
               <label htmlFor="empleados-fecha-estado">Fecha</label>
-              <input
+              <FechaManual
                 id="empleados-fecha-estado"
-                type="date"
-                max={hoyArgentina}
-                value={fechaEstado}
-                onChange={(event) => {
-                  setHistorialEstados(null);
-                  setErrorHistorial("");
-                  setFechaEstado(event.target.value);
+                label="fecha de empleados"
+                value={fechaEstadoTexto}
+                onChange={(valor) => {
+                  const nuevaFecha = fechaISO(valor);
+                  setFechaEstadoTexto(valor);
+                  if ((nuevaFecha && nuevaFecha <= hoyArgentina ? nuevaFecha : "") !== fechaEstado) {
+                    setHistorialEstados(null);
+                    setErrorHistorial("");
+                    setCargandoHistorial(false);
+                  }
                 }}
               />
             </div>
           </div>
           {esHistorico && (
             <p role={errorHistorial ? "alert" : "status"} style={{ color: "var(--app-text-muted)", fontSize: "0.8rem", margin: "0.5rem 0 0" }}>
-              {errorHistorial || (cargandoHistorial ? "Cargando historial..." : historialEstados && `Vista histórica de solo lectura. Registro disponible desde ${historialEstados.inicio} (hora argentina).`)}
+              {!fechaEstado ? "Ingresá una fecha válida, no posterior a hoy (DD/MM/AAAA)." : errorHistorial || (cargandoHistorial ? "Cargando historial..." : historialEstados && `Vista histórica de solo lectura. Registro disponible desde ${historialEstados.inicio} (hora argentina).`)}
             </p>
           )}
         </>

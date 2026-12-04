@@ -5,6 +5,8 @@ import { FaSearch, FaEdit, FaCheckCircle, FaTimes, FaTimesCircle, FaClock, FaCal
 import { Button, Divider, ListItemIcon, ListItemText, Menu, MenuItem } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { crearEnlaceConfirmacionWhatsApp } from '../utils/whatsapp';
+import FechaManual from '../components/FechaManual';
+import { fechaISO } from '../utils/fechaManual';
 import './AdminReservas.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api';
@@ -20,7 +22,7 @@ const AdminReservas = () => {
   // Filtros
   const [filtroEstado, setFiltroEstado] = useState('');
   const [fechaFiltroTexto, setFechaFiltroTexto] = useState('');
-  const [filtroFechaParcial, setFiltroFechaParcial] = useState('');
+  const filtroFecha = fechaISO(fechaFiltroTexto) || '';
   const [busqueda, setBusqueda] = useState('');
   const solicitudReservas = useRef(0);
   const [accionesAnchorEl, setAccionesAnchorEl] = useState(null);
@@ -92,7 +94,7 @@ const AdminReservas = () => {
       });
       
       if (filtroEstado) params.append('estado', filtroEstado);
-      if (filtroFechaParcial) params.append('fechaParcial', filtroFechaParcial);
+      if (filtroFecha) params.append('fecha', filtroFecha);
       if (busqueda.trim()) params.append('cliente', busqueda.trim());
 
       const response = await axios.get(`${API_URL}/reservas?${params}`);
@@ -113,20 +115,11 @@ const AdminReservas = () => {
       setCargaInicial(false);
       setLoading(false);
     }
-  }, [page, filtroEstado, filtroFechaParcial, busqueda]);
+  }, [page, filtroEstado, filtroFecha, busqueda]);
 
   useEffect(() => {
     fetchReservas();
   }, [fetchReservas]);
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setFiltroFechaParcial(fechaFiltroTexto.replace(/\D/g, '').slice(0, 8));
-      setPage(1);
-    }, 300);
-
-    return () => clearTimeout(timeout);
-  }, [fechaFiltroTexto]);
 
   // Obtener todas las mesas
   const fetchMesas = useCallback(async () => {
@@ -533,28 +526,27 @@ const AdminReservas = () => {
           </div>
 
           <div className="filtro-grupo">
-            <label>
+            <label htmlFor="reservas-filtro-fecha">
               <FaCalendarAlt /> Filtrar por Fecha
             </label>
-            <div className="filtro-fecha-control">
-              <input
-                type="text"
-                value={fechaFiltroTexto}
-                onChange={(e) => setFechaFiltroTexto(e.target.value)}
-                maxLength={10}
-                placeholder="DD/MM/AAAA"
-                aria-label="Fecha para filtrar reservas (día, mes y año)"
-                className="input-fecha"
-              />
-            </div>
-            <span className="ayuda-filtro-fecha">Los resultados se actualizan mientras escribís.</span>
+            <FechaManual
+              id="reservas-filtro-fecha"
+              label="fecha de reservas"
+              value={fechaFiltroTexto}
+              onChange={(valor) => {
+                setFechaFiltroTexto(valor);
+                setPage(1);
+              }}
+            />
+            {fechaFiltroTexto && !filtroFecha && (
+              <span className="ayuda-filtro-fecha" role="status">Ingresá una fecha completa y válida (DD/MM/AAAA).</span>
+            )}
           </div>
 
           <button
             className="btn-limpiar-filtros"
             onClick={() => {
               setFiltroEstado('');
-              setFiltroFechaParcial('');
               setFechaFiltroTexto('');
               setBusqueda('');
               setPage(1);
