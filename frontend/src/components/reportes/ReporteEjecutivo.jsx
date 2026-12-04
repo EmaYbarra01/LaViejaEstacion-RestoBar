@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import apiClient from '../../api/apiClient';
 import ReportePDF from './ReportePDF';
+import { formatCurrency } from '../../utils/currencyFormatter';
 import './ReporteEjecutivo.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
@@ -43,7 +44,7 @@ function ReporteEjecutivo() {
   const kpis = [
     { 
       label: 'Ventas Totales', 
-      value: `$${Number(resumenMes.totalVentas || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`, 
+      value: `$${formatCurrency(resumenMes.totalVentas || 0)}`,
       color: '#25B269' 
     },
     { 
@@ -100,11 +101,11 @@ function ReporteEjecutivo() {
           <div className="section-content">
             <div className="stat-item">
               <span>Ventas del Período</span>
-              <strong>${Number(resumenMes.totalVentas || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 })}</strong>
+              <strong>${formatCurrency(resumenMes.totalVentas || 0)}</strong>
             </div>
             <div className="stat-item">
               <span>Ticket Promedio</span>
-              <strong>${(resumenMes.totalVentas / Math.max(resumenMes.cantidadPedidos, 1)).toLocaleString('es-AR', { maximumFractionDigits: 2 })}</strong>
+              <strong>${formatCurrency(resumenMes.totalVentas / Math.max(resumenMes.cantidadPedidos, 1))}</strong>
             </div>
             <div className="stat-item">
               <span>Número de Transacciones</span>

@@ -1,4 +1,5 @@
 import { transaction, requireCondition as ensure, positiveId, actor, nextNumber } from '../../database/mysql/transaction.js';
+import { esPedidoSoloBebidas } from './categorias.js';
 
 const kitchenRoles=['EncargadoCocina','Gerente','SuperAdministrador'];
 const adminRoles=['SuperAdministrador','Gerente'];
@@ -45,7 +46,8 @@ export function pedidoService(pool){
     for(const item of items)totals.set(item.id,Math.round(((totals.get(item.id)||0)*1000)+Math.round(item.cantidad*1000))/1000);
     const products=new Map();
     for(const id of [...totals.keys()].sort((a,b)=>a-b)){
-     const [[p]]=await c.execute('SELECT * FROM productos WHERE id=? FOR UPDATE',[id]);
+     const [[p]]=await c.execute(`SELECT p.*,c.nombre categoria FROM productos p
+       JOIN categorias c ON c.id=p.categoria_id WHERE p.id=? FOR UPDATE`,[id]);
      ensure(p && (Number(p.stock) > 0 || p.disponible),'Producto no disponible');
      ensure(Number(p.stock)>=totals.get(id),`Stock insuficiente para ${p.nombre}`);
      products.set(id,p);
@@ -68,6 +70,10 @@ export function pedidoService(pool){
     await c.execute(`UPDATE pedidos SET subtotal=(SELECT SUM(subtotal) FROM detalle_pedido WHERE pedido_id=?),
      total=(SELECT SUM(subtotal) FROM detalle_pedido WHERE pedido_id=?) WHERE id=?`,[r.insertId,r.insertId,r.insertId]);
     await history(c,r.insertId,'Pendiente',user.id,'Pedido creado');
+    if(esPedidoSoloBebidas([...products.values()])){
+     await c.execute("UPDATE pedidos SET estado='Listo',estado_cocina='Listo',fecha_listo=NOW(3) WHERE id=?",[r.insertId]);
+     await history(c,r.insertId,'Listo',user.id,'Comanda solo de bebidas; derivada fuera de Cocina');
+    }
     await c.execute("UPDATE mesas SET estado='Ocupada' WHERE id=?",[table.id]);
     return {id:r.insertId,mesaId:table.id};
    });

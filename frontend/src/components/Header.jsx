@@ -45,11 +45,30 @@ export default function Header({ isNightMode, onToggleNightMode }) {
         {/* Logo */}
         <div className="header-logo" onClick={() => navigate('/')}> <FaUtensils className="logo-icon" /> </div>
         {/* Mobile Menu Toggle */}
-        <button className="mobile-menu-toggle" onClick={toggleMenu}>
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          onClick={toggleMenu}
+          aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={isMenuOpen}
+          aria-controls="primary-navigation"
+        >
           {isMenuOpen ? <FaTimes /> : <FaBars />}
         </button>
         {/* Navigation */}
-        <nav className={`header-nav ${isMenuOpen ? 'active' : ''}`}>
+        {isMenuOpen && (
+          <button
+            type="button"
+            className="mobile-menu-backdrop"
+            aria-label="Cerrar menú de navegación"
+            onClick={() => setIsMenuOpen(false)}
+          />
+        )}
+        <nav
+          id="primary-navigation"
+          aria-label="Navegación principal"
+          className={`header-nav ${isMenuOpen ? 'active' : ''}`}
+        >
           {/* Ocultar navegación de cliente para empleados operativos */}
           {!['Mozo', 'Cajero', 'EncargadoCocina', 'Gerente', 'SuperAdministrador'].includes(user?.role) ? (
             <>

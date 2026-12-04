@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { transaction, nextNumber, positiveId, requireCondition as check } from '../../database/mysql/transaction.js';
+import { esPedidoSoloBebidas } from './categorias.js';
 
 function texto(value,max,nombre,requerido=false) {
   check(typeof value==='string' && value.trim().length<=max && (!requerido || value.trim()),`${nombre} inválido`);
@@ -59,7 +60,8 @@ export function pedidosPublicosService(pool) {
         const cantidades=new Map(),catalogo=new Map();
         for(const p of v.productos)cantidades.set(p.producto,(cantidades.get(p.producto)||0)+p.cantidad);
         for(const id of [...cantidades.keys()].sort((a,b)=>a-b)) {
-          const [[p]]=await db.execute('SELECT * FROM productos WHERE id=? FOR UPDATE',[id]);
+          const [[p]]=await db.execute(`SELECT p.*,c.nombre categoria FROM productos p
+            JOIN categorias c ON c.id=p.categoria_id WHERE p.id=? FOR UPDATE`,[id]);
           check(p && (Number(p.stock) > 0 || p.disponible),'Uno de los productos no está disponible',400);
           check(Number(p.stock)>=cantidades.get(id),`Stock insuficiente para ${p.nombre}`,409);
           catalogo.set(id,p);
@@ -84,6 +86,11 @@ export function pedidosPublicosService(pool) {
         await db.execute('UPDATE pedidos_publicos SET pedido_id=? WHERE solicitud_id=?',[id,v.solicitudId]);
         await db.execute(`INSERT INTO historial_estados_pedido(pedido_id,estado,usuario_id,observacion)
           VALUES(?,'Pendiente',NULL,'Pedido recibido desde el menú público')`,[id]);
+        if(esPedidoSoloBebidas([...catalogo.values()])){
+          await db.execute("UPDATE pedidos SET estado='Listo',estado_cocina='Listo',fecha_listo=NOW(3) WHERE id=?",[id]);
+          await db.execute(`INSERT INTO historial_estados_pedido(pedido_id,estado,usuario_id,observacion)
+            VALUES(?,'Listo',NULL,'Comanda solo de bebidas; derivada fuera de Cocina')`,[id]);
+        }
         if(mesa)await db.execute("UPDATE mesas SET estado='Ocupada' WHERE id=?",[mesa.id]);
         return {id,creado:true};
       });

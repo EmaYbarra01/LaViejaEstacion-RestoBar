@@ -2,6 +2,7 @@ import { enviarNotificacionPedido } from '../helpers/emailHelper.js';
 import { pedidosPublicosService } from '../services/mysql/pedidosPublicos.js';
 import { pool, getMySQLConnection } from '../database/mysql/pool.js';
 import { pedidoService } from '../services/mysql/pedidos.js';
+import { CATEGORIAS_BEBIDAS, filtrarPedidoParaCocina } from '../services/mysql/categorias.js';
 import { requireCondition as ensure, positiveId } from '../database/mysql/transaction.js';
 
 const service = pedidoService(pool);
@@ -45,6 +46,18 @@ export async function consultarPedidos(c, filtros = {}, orden = 'desc') {
   if (filtros.estados) {
     const estados = filtros.estados.map(normalizarEstado);
     where.push('p.estado IN ('+estados.map(()=>'?').join(',')+')');valores.push(...estados);
+  }
+  if (filtros.soloCocina) {
+    const categoriasBebidas = CATEGORIAS_BEBIDAS
+      .map((categoria) => categoria.toLocaleLowerCase('es-AR'));
+    where.push(`EXISTS (
+      SELECT 1 FROM detalle_pedido dc
+      JOIN productos pc ON pc.id=dc.producto_id
+      JOIN categorias cc ON cc.id=pc.categoria_id
+      WHERE dc.pedido_id=p.id
+        AND LOWER(TRIM(cc.nombre)) NOT IN (${categoriasBebidas.map(() => '?').join(',')})
+    )`);
+    valores.push(...categoriasBebidas);
   }
   if (filtros.fechaInicio) { const f=fechaFiltro(filtros.fechaInicio);where.push('p.fecha_creacion >= ?');valores.push(f.fecha); }
   if (filtros.fechaFin) { const f=fechaFiltro(filtros.fechaFin,true);where.push('p.fecha_creacion '+(f.exclusivo?'<':'<=')+' ?');valores.push(f.fecha); }
@@ -123,14 +136,28 @@ async function notificar(req,pedido,tipo) {
   try {
     const io=req.app?.get('io');if(!io)return;
     const datos={pedido,pedidoId:pedido._id,estado:pedido.estado,nuevoEstado:pedido.estado,numeroPedido:pedido.numeroPedido,numeroMesa:pedido.numeroMesa};
-    for(const sala of ['mozos','cocina','caja'])io.to(sala).emit('pedido-actualizado',datos);
+    const pedidoCocina=filtrarPedidoParaCocina(pedido);
+    for(const sala of ['mozos','cocina','caja']){
+      if(sala==='cocina'&&!pedidoCocina)continue;
+      io.to(sala).emit('pedido-actualizado',sala==='cocina'?{...datos,pedido:pedidoCocina}:datos);
+    }
     if(tipo==='crear'){
-      io.to('cocina').emit('nuevo-pedido-cocina',{...pedido,pedido});
+      if(pedidoCocina)io.to('cocina').emit('nuevo-pedido-cocina',{...pedidoCocina,pedido:pedidoCocina});
       io.to('caja').emit('nuevo-pedido-cocina',{pedido});
       io.to('mozos').emit('nuevo-pedido',{pedido});
     }
-    if(['Listo','Entregado'].includes(pedido.estado))for(const sala of ['mozos','caja','cocina'])io.to(sala).emit('pedido-listo',datos);
-    if(pedido.estado==='Cancelado')for(const sala of ['mozos','caja','cocina'])io.to(sala).emit('pedido-cancelado',datos);
+    if(['Listo','Entregado'].includes(pedido.estado)){
+      for(const sala of ['mozos','caja','cocina']){
+        if(sala==='cocina'&&!pedidoCocina)continue;
+        io.to(sala).emit('pedido-listo',sala==='cocina'?{...datos,pedido:pedidoCocina}:datos);
+      }
+    }
+    if(pedido.estado==='Cancelado'){
+      for(const sala of ['mozos','caja','cocina']){
+        if(sala==='cocina'&&!pedidoCocina)continue;
+        io.to(sala).emit('pedido-cancelado',sala==='cocina'?{...datos,pedido:pedidoCocina}:datos);
+      }
+    }
     if(['crear','actualizar','cancelar','cobrar'].includes(tipo)){
       const info=await leerPedidosSQL(async c=>{
         const [[mesa]]=pedido.mesa?await c.execute('SELECT id,numero,estado FROM mesas WHERE id=?',[Number(pedido.mesa._id)]):[[]];
@@ -148,7 +175,10 @@ export const obtenerUnPedido=endpoint(async req=>({body:await porId(req.params.i
 export const obtenerPedidosPorEstado=lista(req=>({estado:req.params.estado}));
 export const obtenerPedidosPorMesa=lista(req=>({mesa:req.params.mesaId}));
 export const obtenerPedidosPorMozo=lista(req=>({mozo:req.params.mozoId}));
-export const obtenerPedidosCocina=lista(()=>({estados:['Pendiente','En Preparación']}),'asc');
+export const obtenerPedidosCocina=endpoint(async()=>{
+  const pedidos=await leerPedidosSQL(c=>consultarPedidos(c,{estados:['Pendiente','En Preparación'],soloCocina:true},'asc'));
+  return {body:pedidos.map(filtrarPedidoParaCocina).filter(Boolean)};
+});
 export const obtenerPedidosListos=lista(()=>({estado:'Listo'}),'asc');
 export const obtenerPedidosCaja=lista(()=>({estados:['Pendiente','En Preparación','Listo','Entregado']}));
 export const crearPedido=endpoint(async req=>{

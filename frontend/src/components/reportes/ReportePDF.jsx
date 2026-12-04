@@ -1,7 +1,7 @@
 import html2pdf from 'html2pdf.js';
 import { formatReportValue } from './reportData';
 
-const escapeHTML = value => formatReportValue(value).replace(/[&<>"']/g, char => ({
+const escapeHTML = (value, fieldName) => formatReportValue(value, fieldName).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
@@ -59,7 +59,7 @@ function ReportePDF({ data, title, reportType, description }) {
           <tbody>
             ${data.map((row, idx) => `
               <tr style="background-color: ${idx % 2 === 0 ? '#fff' : '#f9f9f9'};">
-                ${headers.map(h => `<td style="border: 1px solid #ddd; padding: 8px;">${escapeHTML(row[h])}</td>`).join('')}
+                ${headers.map(h => `<td style="border: 1px solid #ddd; padding: 8px;">${escapeHTML(row[h], h)}</td>`).join('')}
               </tr>
             `).join('')}
           </tbody>
@@ -74,7 +74,7 @@ function ReportePDF({ data, title, reportType, description }) {
             ${Object.entries(data).map(([key, value]) => `
               <tr>
                 <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; background-color: #f0f0f0; width: 40%;">${escapeHTML(key)}</td>
-                <td style="border: 1px solid #ddd; padding: 8px;">${escapeHTML(value)}</td>
+                <td style="border: 1px solid #ddd; padding: 8px;">${escapeHTML(value, key)}</td>
               </tr>
             `).join('')}
           </tbody>

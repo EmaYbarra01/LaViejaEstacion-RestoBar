@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { FaMoon, FaSun } from 'react-icons/fa';
+import { FaBars, FaMoon, FaSun, FaTimes } from 'react-icons/fa';
 import useUserStore from '../store/useUserStore';
 import './EmployeePanelLayout.css';
 import { formatClockDate, formatClockTime } from '../utils/clockFormat';
@@ -21,6 +21,7 @@ const links = {
     ['/admin/reservas', 'Reservas'],
     ['/admin/calendario', 'Calendario'],
     ['/admin/empleados', 'Empleados'],
+    ['/admin/usuarios', 'Usuarios'],
     ['/supervision-pedidos', 'Supervisión de pedidos'],
     ['/encargado-cocina', 'Supervisión de cocina'],
     ['/caja', 'Caja'],
@@ -52,6 +53,7 @@ const getPanelTitle = (pathname, roleType, role) => {
   if (pathname.startsWith('/admin/reservas')) return 'Reservas';
   if (pathname.startsWith('/admin/calendario')) return 'Calendario';
   if (pathname.startsWith('/admin/empleados')) return 'Empleados';
+  if (pathname.startsWith('/admin/usuarios')) return 'Usuarios';
   if (pathname.startsWith('/admin/reportes')) return 'Reportes';
   if (pathname.startsWith('/admin/dashboard') || pathname === '/admin') {
     return normalizeRole(role) === 'superadministrador' ? 'Administración' : 'Gerencia';
@@ -81,12 +83,14 @@ function EmployeePanelLayout({
   const location = useLocation();
   const { user, logout } = useUserStore();
   const [currentDateTime, setCurrentDateTime] = useState(new Date());
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const role = user?.role || 'SuperAdministrador';
   const normalizedRole = normalizeRole(role);
   const isManagement = ['superadministrador', 'gerente'].includes(normalizedRole);
   const canViewSales = ['superadministrador', 'gerente'].includes(normalizedRole);
   const managementLinks = links.admin.filter(([path]) => (
     (path !== '/admin/empleados' || isManagement)
+    && (path !== '/admin/usuarios' || normalizedRole === 'superadministrador')
     && (path !== '/admin/sales' || canViewSales)
   ));
   const panelLinks = isManagement
@@ -100,6 +104,17 @@ function EmployeePanelLayout({
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!isMobileNavOpen) return undefined;
+
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') setIsMobileNavOpen(false);
+    };
+
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isMobileNavOpen]);
+
   const handleLogout = async () => {
     await logout();
     navigate('/login');
@@ -107,7 +122,18 @@ function EmployeePanelLayout({
 
   return (
     <div className={`employee-panel${isNightMode ? ' employee-panel-night' : ''}`}>
-      <aside className="employee-sidebar">
+      {isMobileNavOpen && (
+        <button
+          type="button"
+          className="employee-nav-backdrop"
+          aria-label="Cerrar menú del panel"
+          onClick={() => setIsMobileNavOpen(false)}
+        />
+      )}
+      <aside
+        id="employee-navigation"
+        className={`employee-sidebar${isMobileNavOpen ? ' employee-sidebar-open' : ''}`}
+      >
         <div className="employee-brand">
           <img src="/logo.svg" alt="La Vieja Estación" />
           <span>Panel de gestión</span>
@@ -122,6 +148,7 @@ function EmployeePanelLayout({
               key={`${path}-${label}`}
               to={path}
               end
+              onClick={() => setIsMobileNavOpen(false)}
               className={({ isActive }) => `employee-nav-link${isActive ? ' active' : ''}`}
             >
               <span>{label}</span>
@@ -131,6 +158,16 @@ function EmployeePanelLayout({
       </aside>
       <section className="employee-main">
         <header className="employee-topbar">
+          <button
+            type="button"
+            className="employee-nav-toggle"
+            aria-label={isMobileNavOpen ? 'Cerrar navegación' : 'Abrir navegación'}
+            aria-expanded={isMobileNavOpen}
+            aria-controls="employee-navigation"
+            onClick={() => setIsMobileNavOpen(open => !open)}
+          >
+            {isMobileNavOpen ? <FaTimes /> : <FaBars />}
+          </button>
           <h1>LA VIEJA ESTACIÓN</h1>
           <div className="employee-top-actions">
             <div className="employee-clock">

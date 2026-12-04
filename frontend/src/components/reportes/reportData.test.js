@@ -11,3 +11,13 @@ test('los reportes extraen las filas y conservan valores cero', () => {
   assert.equal(formatReportValue({ numero: 1 }), '{"numero":1}');
   assert.throws(() => reportRows(null), /formato inválido/);
 });
+
+test('formatea montos de reportes sin alterar las métricas de cantidad', () => {
+  assert.deepEqual(reportRows({
+    productos: [{ precio: 10500.25, stock: 3, totalVentas: 21000 }]
+  }), [
+    { precio: '10.500,25', stock: '3', totalVentas: '21.000,00' }
+  ]);
+  assert.equal(formatReportValue(1500.5, 'balanceGeneral'), '1.500,50');
+  assert.equal(formatReportValue(1500, 'cantidadPedidos'), '1500');
+});

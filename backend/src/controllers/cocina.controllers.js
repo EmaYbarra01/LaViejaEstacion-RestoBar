@@ -5,6 +5,7 @@ import {
   cambiarEstadoPedido,
 } from './pedidos.controllers.js';
 import { positiveId, requireCondition as ensure } from '../database/mysql/transaction.js';
+import { CATEGORIAS_BEBIDAS, filtrarPedidoParaCocina } from '../services/mysql/categorias.js';
 
 const ESTADOS_COCINA = ['Pendiente', 'En Preparación', 'Listo', 'Entregado', 'Cobrado'];
 function manejar(operacion) {
@@ -21,7 +22,7 @@ function manejar(operacion) {
 
 export const getPedidosCocina = manejar(async req => {
   const query = req.query || {};
-  const filtros = { limit: query.limit ?? 50 };
+  const filtros = { limit: query.limit ?? 50, soloCocina: true };
   if (query.estado) {
     const estado = normalizarEstado(query.estado);
     ensure(ESTADOS_COCINA.includes(estado), 'Estado no válido para cocina');
@@ -30,14 +31,17 @@ export const getPedidosCocina = manejar(async req => {
     filtros.estados = ESTADOS_COCINA;
   }
   const pedidos = await leerPedidosSQL(c => consultarPedidos(c, filtros, 'asc'));
-  return { count: pedidos.length, pedidos };
+  const pedidosCocina = pedidos.map(filtrarPedidoParaCocina).filter(Boolean);
+  return { count: pedidosCocina.length, pedidos: pedidosCocina };
 });
 
 export const getPedidoDetalle = manejar(async req => {
   const pedido = await leerPedidosSQL(async c => {
     const [resultado] = await consultarPedidos(c, { id: positiveId(req.params.id) });
     ensure(resultado, 'Pedido no encontrado', 404);
-    return resultado;
+    const pedidoCocina = filtrarPedidoParaCocina(resultado);
+    ensure(pedidoCocina, 'Pedido no encontrado en Cocina', 404);
+    return pedidoCocina;
   });
   return { pedido };
 });
@@ -59,6 +63,8 @@ export const updateEstadoPedido = async (req, res) => {
 
 export const getEstadisticasCocina = manejar(async () => {
   const estadisticas = await leerPedidosSQL(async c => {
+    const categoriasBebidas = CATEGORIAS_BEBIDAS
+      .map((categoria) => categoria.toLocaleLowerCase('es-AR'));
     // La jornada se delimita en hora argentina y se compara con las fechas UTC.
     const [[row]] = await c.query(`
       WITH dia AS (
@@ -75,8 +81,15 @@ export const getEstadisticasCocina = manejar(async () => {
         COALESCE(SUM(p.estado = 'Cobrado'), 0) pagados,
         COALESCE(SUM(p.estado <> 'Cancelado' AND p.fecha_creacion >= dia.inicio
           AND p.fecha_creacion < DATE_ADD(dia.inicio, INTERVAL 1 DAY)), 0) totalHoy
-      FROM pedidos p CROSS JOIN dia WHERE p.activo = TRUE
-    `);
+      FROM pedidos p CROSS JOIN dia
+      WHERE p.activo = TRUE AND EXISTS (
+        SELECT 1 FROM detalle_pedido d
+        JOIN productos producto ON producto.id=d.producto_id
+        JOIN categorias categoria ON categoria.id=producto.categoria_id
+        WHERE d.pedido_id=p.id
+          AND LOWER(TRIM(categoria.nombre)) NOT IN (${categoriasBebidas.map(() => '?').join(',')})
+      )
+    `,categoriasBebidas);
     return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value)]));
   });
   return { estadisticas };

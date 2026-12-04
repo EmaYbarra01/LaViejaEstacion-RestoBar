@@ -9,6 +9,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
+import { formatCurrency } from '../utils/currencyFormatter';
 import {
   FaUtensils,
   FaGlassMartiniAlt,
@@ -250,11 +251,7 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
   );
 
   const formatPrice = (price) => {
-    return new Intl.NumberFormat('es-AR', {
-      style: 'currency',
-      currency: 'ARS',
-      minimumFractionDigits: 0
-    }).format(price);
+    return `$${formatCurrency(price)}`;
   };
 
   const formatOrderPrice = (price) => formatPrice(price);

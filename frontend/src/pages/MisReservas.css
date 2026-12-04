@@ -494,6 +494,10 @@
 }
 
 @media (max-width: 480px) {
+  .mis-reservas-page {
+    padding: calc(92px + env(safe-area-inset-top)) 12px 24px;
+  }
+
   .mis-reservas-header h1 {
     font-size: 1.5rem;
   }
@@ -503,7 +507,8 @@
   }
 
   .email-form-container {
-    padding: 25px;
+    width: 100%;
+    padding: 20px;
   }
 
   .btn-consultar {
@@ -518,7 +523,145 @@
     font-size: 1.2rem;
   }
 
+  .btn-volver,
+  .btn-cambiar-email,
+  .btn-consultar,
+  .btn-nueva-reserva,
+  .btn-cancelar-mini {
+    min-height: 44px;
+  }
+
+  .reserva-card {
+    min-width: 0;
+  }
+
   .reserva-info-item .value {
     font-size: 1rem;
   }
+}
+
+.mis-reservas-page {
+  background: var(--app-surface-muted);
+  color: var(--app-text);
+}
+
+.mis-reservas-page .mis-reservas-header h1,
+.mis-reservas-page .seccion-reservas h2 {
+  font-family: var(--app-font-heading);
+}
+
+.mis-reservas-page .btn-volver,
+.mis-reservas-page .btn-cambiar-email,
+.mis-reservas-page .btn-cancelar-mini {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-accent);
+}
+
+.mis-reservas-page .btn-volver,
+.mis-reservas-page .btn-cambiar-email {
+  color: var(--app-surface) !important;
+}
+
+.mis-reservas-page .btn-cancelar-mini {
+  background: #8b2e2e !important;
+  border-color: #8b2e2e !important;
+  color: #fff !important;
+}
+
+.mis-reservas-page .btn-volver:hover,
+.mis-reservas-page .btn-cambiar-email:hover {
+  background: var(--app-accent-soft);
+  border-color: var(--app-accent);
+}
+
+.mis-reservas-page .btn-cancelar-mini:hover {
+  background: #6b1e1e !important;
+  border-color: #6b1e1e !important;
+}
+
+.mis-reservas-page .mis-reservas-header p,
+.mis-reservas-page .info-privacidad p,
+.mis-reservas-page .reserva-comentarios p,
+.mis-reservas-page .loading-container p,
+.mis-reservas-page .no-reservas p {
+  color: var(--app-text-muted);
+}
+
+.mis-reservas-page .email-form-container,
+.mis-reservas-page .stat-card,
+.mis-reservas-page .reserva-card {
+  background: var(--app-surface);
+  border-color: var(--app-border);
+  box-shadow: var(--app-shadow);
+}
+
+.mis-reservas-page .form-grupo label,
+.mis-reservas-page .reserva-info-item .icon,
+.mis-reservas-page .reserva-comentarios strong {
+  color: var(--app-accent);
+}
+
+.mis-reservas-page .form-grupo input {
+  background: var(--app-surface-muted);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+.mis-reservas-page .reserva-info-item .label {
+  color: var(--app-text-muted);
+}
+
+.mis-reservas-page .reserva-info-item .value {
+  color: var(--app-text);
+}
+
+.mis-reservas-page .info-privacidad,
+.mis-reservas-page .reserva-comentarios {
+  background: var(--app-accent-soft);
+  border-color: var(--app-border);
+}
+
+.mis-reservas-page .btn-consultar,
+.mis-reservas-page .btn-nueva-reserva {
+  background: var(--app-accent);
+  color: var(--app-surface);
+}
+
+.mis-reservas-page .estado-badge.warning {
+  background: #f4ead7;
+  color: #714b12;
+}
+
+.mis-reservas-page .estado-badge.success {
+  background: #e2eee3;
+  color: #285d38;
+}
+
+.mis-reservas-page .estado-badge.danger,
+.mis-reservas-page .btn-cancelar-mini {
+  background: #f5e1dd;
+  border-color: #c98d8d;
+  color: #8b2e2e;
+}
+
+.mis-reservas-page .estado-badge.info {
+  background: #e9dfd0;
+  color: #543c34;
+}
+
+.mis-reservas-page .reserva-header {
+  border-bottom-color: var(--app-border);
+}
+
+.mis-reservas-page .reserva-alerta {
+  background: #f4ead7;
+  border-color: #d7b66f;
+  color: #714b12;
+}
+
+.mis-reservas-page .error-message {
+  background: #f5e1dd;
+  border-color: #c98d8d;
+  color: #7d2828;
 }

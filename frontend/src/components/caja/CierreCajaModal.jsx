@@ -492,7 +492,7 @@ const CierreCajaModal = ({ isOpen, onClose, onCierreCreado }) => {
                 
                 <div className="total-desglose">
                   <strong>Total Contado:</strong>
-                  <span>${calcularTotalDesglose().toFixed(2)} pesos</span>
+                  <span>${formatCurrency(calcularTotalDesglose())} pesos</span>
                 </div>
               </div>
 

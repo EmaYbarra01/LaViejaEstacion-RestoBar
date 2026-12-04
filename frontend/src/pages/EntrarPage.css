@@ -41,3 +41,25 @@
   .enter-datetime { top: 12px; right: 10px; transform: scale(.85); transform-origin: top right; }
   .enter-employee-access { top: 66%; padding: 15px 22px; font-size: 12px; }
 }
+
+@media (max-width: 600px) {
+  .enter-navigation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .enter-navigation a {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 2px;
+    font-size: 10px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -24,8 +24,8 @@
 .accessibility-panel .accessibility-check { display: flex; align-items: center; gap: 8px; }
 .accessibility-panel input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
 .accessibility-panel input[type="range"] { width: 100%; }
-.accessibility-panel select { min-height: 40px; width: 100%; padding: 5px; color: #241a14; background: #fff; border: 1px solid #77594d; }
-.accessibility-panel button { min-height: 40px; padding: 7px 10px; border: 1px solid #4f222b; border-radius: 6px; background: #4f222b; color: #fff; font: inherit; cursor: pointer; }
+.accessibility-panel select { min-height: 44px; width: 100%; padding: 5px; color: #241a14; background: #fff; border: 1px solid #77594d; }
+.accessibility-panel button { min-height: 44px; padding: 7px 10px; border: 1px solid #4f222b; border-radius: 6px; background: #4f222b; color: #fff; font: inherit; cursor: pointer; }
 .accessibility-panel button:disabled { opacity: .55; cursor: not-allowed; }
 .accessibility-panel .accessibility-close { min-width: 40px; font-size: 1.4rem; line-height: 1; }
 .accessibility-panel .accessibility-toggle, .accessibility-panel .accessibility-help { width: 100%; text-align: left; }
@@ -72,7 +72,7 @@ html.customer-accessibility { font-size: var(--customer-text-scale, 100%); }
 }
 .customer-high-contrast body,
 .customer-high-contrast #root,
-.customer-high-contrast :is(.mv-page, .enter-page, .home-container, .mis-reservas-page, .login-container, .reset-password-container) {
+.customer-high-contrast :is(.mv-page, .enter-page, .home-container, .mis-reservas-page, .login-container) {
   background: #000 !important;
   color: #fff !important;
 }
@@ -93,7 +93,19 @@ html.customer-accessibility { font-size: var(--customer-text-scale, 100%); }
 .customer-high-contrast :is(input, textarea)::placeholder { color: #fff !important; opacity: 1; }
 .customer-high-contrast .accessibility-panel { background: #000 !important; color: #fff !important; }
 @media (max-width: 600px) {
-  .accessibility-panel { right: 12px; bottom: 12px; width: calc(100vw - 24px); max-height: 85vh; }
+  .accessibility-panel {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    max-height: min(85vh, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+  .accessibility-standalone-trigger {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: 54px;
+    height: 54px;
+  }
 }
 @media (max-width: 800px) {
   .customer-accessibility .enter-navigation a,

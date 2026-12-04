@@ -208,6 +208,38 @@ export const actualizarUsuario = manejar(async (req, res, connection) => {
   return res.status(200).json({ mensaje: 'Usuario actualizado correctamente', usuario });
 });
 
+export const restablecerPasswordUsuario = manejar(async (req, res, connection) => {
+  await autorizar(req, connection, ['SuperAdministrador']);
+  const id = idValido(req.params.id);
+  const newPassword = req.body?.newPassword;
+  validarPassword(newPassword);
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+
+  await connection.beginTransaction();
+  try {
+    const [usuarios] = await connection.execute(
+      'SELECT id FROM usuarios WHERE id = ? FOR UPDATE',
+      [id]
+    );
+    if (!usuarios.length) throw errorPeticion('Usuario no encontrado', 404);
+
+    await connection.execute(
+      'UPDATE usuarios SET password_hash = ? WHERE id = ?',
+      [passwordHash, id]
+    );
+    await connection.execute(
+      'DELETE FROM recuperaciones_password WHERE usuario_id = ?',
+      [id]
+    );
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  }
+
+  return res.status(200).json({ mensaje: 'Contraseña restablecida correctamente' });
+});
+
 export const eliminarUsuario = manejar(async (req, res, connection) => {
   await autorizar(req, connection, ['SuperAdministrador']);
   const id = idValido(req.params.id);

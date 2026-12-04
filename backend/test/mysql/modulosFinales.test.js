@@ -6,26 +6,14 @@ import {readFile} from 'node:fs/promises';
 import {statements} from '../../scripts/mysql/sqlFile.js';
 import {empleadosService} from '../../src/services/mysql/empleados.js';
 import {mensajesService} from '../../src/services/mysql/mensajes.js';
-import {passwordResetService} from '../../src/services/mysql/passwordReset.js';
-import {getPasswordResetDelivery,isTestResetAccount} from '../../src/services/passwordResetEnvironment.js';
 import {ventasLegacyService} from '../../src/services/mysql/ventasLegacy.js';
 import {importarPendientes} from '../../src/services/mysql/importPendientes.js';
 import {instalarHistorialEmpleados} from '../../scripts/mysql/historialEmpleados.js';
 const enabled=process.env.MYSQL_TESTS==='1',op={skip:!enabled};
-let admin,pool,empleados,mensajes,password,ventas,tokens=[],globalPool,httpServer,io;
+let admin,pool,empleados,mensajes,ventas,globalPool,httpServer,io;
 const dbname=`final_prueba_${process.pid}_${Date.now()}`;
 const options={host:process.env.MYSQL_HOST||'127.0.0.1',port:Number(process.env.MYSQL_PORT||3306),user:process.env.MYSQL_USER||'root',password:process.env.MYSQL_PASSWORD||'',decimalNumbers:true,timezone:'Z'};
 const previous={MYSQL_DATABASE:process.env.MYSQL_DATABASE,PORT:process.env.PORT,JWT_SECRET_KEY:process.env.JWT_SECRET_KEY,MONGODB_URI:process.env.MONGODB_URI};
-test('recuperación de prueba redirige solo la cuenta autorizada y nunca en producción',()=>{
- const env={NODE_ENV:'staging',MAIL_OVERRIDE_TO:'admin@example.test',TEST_RESET_EMAIL:'Demo@example.test',TEST_RESET_PASSWORD:'placeholder-test-only'};
- assert.deepEqual(getPasswordResetDelivery('demo@example.test',env),{to:'admin@example.test',requestedAccount:'demo@example.test'});
- assert.deepEqual(getPasswordResetDelivery('otra@example.test',env),{to:'otra@example.test',requestedAccount:undefined});
- assert.equal(isTestResetAccount('DEMO@example.test',env),true);
- assert.deepEqual(getPasswordResetDelivery('demo@example.test',{...env,TEST_RESET_EMAIL:''}),{to:'demo@example.test',requestedAccount:undefined});
- assert.equal(isTestResetAccount('demo@example.test',{...env,TEST_RESET_EMAIL:''}),false);
- assert.deepEqual(getPasswordResetDelivery('demo@example.test',{...env,NODE_ENV:'production'}),{to:'demo@example.test',requestedAccount:undefined});
- assert.equal(isTestResetAccount('demo@example.test',{...env,NODE_ENV:'production'}),false);
-});
 before(async()=>{if(!enabled)return;
  admin=await mysql.createConnection(options);await admin.query(`CREATE DATABASE ${dbname}`);await admin.query(`USE ${dbname}`);
  for(const file of ['001_schema.sql','002_integridad.sql','003_datos_iniciales.sql','005_compras_pagos.sql','006_pedidos_publicos.sql','007_modulos_restantes.sql']){
@@ -34,7 +22,6 @@ before(async()=>{if(!enabled)return;
  const incremental=(await readFile(new URL('../../database/mysql/007_modulos_restantes.sql',import.meta.url),'utf8')).replaceAll('la_vieja_estacion',dbname);for(const statement of statements(incremental))await admin.query(statement);
  await instalarHistorialEmpleados(admin);
  pool=mysql.createPool({...options,database:dbname});empleados=empleadosService(pool);mensajes=mensajesService(pool);ventas=ventasLegacyService(pool);
- password=passwordResetService(pool,{sendReset:async(email,token)=>tokens.push({email,token}),sendChanged:async()=>{}});
 });
 test('historial de estados conserva cambios y empleados eliminados sin inventar el pasado',op,async()=>{
  await pool.query("UPDATE historial_empleados_inicio SET fecha='2026-01-01 03:00:00' WHERE id=1");
@@ -95,16 +82,6 @@ test('final: mensajes conservan contratos y toman identidad y rol de SQL',op,asy
  assert.equal((await mensajes.listar(1)).length,1);await assert.rejects(mensajes.listar(3),e=>e.status===403);
  await assert.rejects(mensajes.crear(2,{texto:'x',destinatarioRol:'Gerente'}),/destinatario/);
 });
-test('final: recuperación SQL expira y consume token una vez, sin exponerlo',op,async()=>{
- const [[u]]=await pool.execute('SELECT email FROM usuarios WHERE id=3');const r=await password.solicitar(u.email);assert.equal(r.token,undefined);
- const t=tokens.at(-1).token;const [[guardado]]=await pool.execute('SELECT token_hash FROM recuperaciones_password WHERE usuario_id=3');assert.notEqual(guardado.token_hash,t);
- assert.equal((await password.verificar(t)).valid,true);
- const repetidos=await Promise.allSettled([password.restablecer(t,'Nueva2026!'),password.restablecer(t,'Otra2026!')]);assert.equal(repetidos.filter(r=>r.status==='fulfilled').length,1);
- await assert.rejects(password.verificar(t));const [[user]]=await pool.execute('SELECT password_hash FROM usuarios WHERE id=3');assert.equal(await bcrypt.compare('Nueva2026!',user.password_hash)||await bcrypt.compare('Otra2026!',user.password_hash),true);
- await password.solicitar(u.email);const viejo=tokens.at(-1).token;await password.solicitar(u.email);await assert.rejects(password.verificar(viejo));
- await pool.execute('UPDATE recuperaciones_password SET created_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 2 HOUR),expires_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 SECOND) WHERE usuario_id=3');await assert.rejects(password.verificar(tokens.at(-1).token));
- const absent=await password.solicitar('nadie@prueba.example');assert.deepEqual(absent,r);
-});
 test('final: ventas heredadas atómicas, stock agregado y acceso al historial propio',op,async()=>{
  const [[p]]=await pool.execute('SELECT precio,stock FROM productos WHERE id=1');const v=await ventas.crear(4,{items:[{productId:1,quantity:1},{productId:1,quantity:1}],total:1});assert.equal(v.total,Number(p.precio)*2);assert.equal(v.items.length,1);
  assert.equal((await ventas.listar(4)).length,1);await assert.rejects(ventas.listar(3,false,v.id),e=>e.status===404);assert.equal((await ventas.listar(2,true)).length,1);
@@ -140,9 +117,50 @@ test('final: servidor completo arranca sin Mongo, HTTP login, empleados y mensaj
  assert.equal((await fetch(`${url}/api/empleados/historial-estados?fecha=2026-01-04`,{headers})).status,403);
  const [[superadmin]]=await pool.execute('SELECT email FROM usuarios WHERE id=1');
  const loginAdmin=await fetch(`${url}/api/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:superadmin.email,password:'RestoBar2026!'})});
- const adminHeaders={Authorization:`Bearer ${(await loginAdmin.json()).token}`};
+ const adminHeaders={Authorization:`Bearer ${(await loginAdmin.json()).token}`,'Content-Type':'application/json'};
+ assert.equal((await fetch(`${url}/api/auth/verify`,{headers:adminHeaders})).status,200);
  const historico=await fetch(`${url}/api/empleados/historial-estados?fecha=2026-01-04`,{headers:adminHeaders});
  assert.equal(historico.status,200);assert.ok(Array.isArray((await historico.json()).empleados));
+ const usuariosResponse=await fetch(`${url}/api/usuarios`,{headers:adminHeaders});
+ assert.equal(usuariosResponse.status,200);
+ const usuarios=await usuariosResponse.json();
+ assert.ok(usuarios.every(usuario=>usuario.password_hash===undefined));
+ assert.equal(typeof usuarios.find(usuario=>usuario.id==='4')?.activo,'boolean');
+ const [[objetivo]]=await pool.execute('SELECT email FROM usuarios WHERE id=4');
+ const endpointsRecuperacionDeshabilitados=[
+  {method:'POST',path:'/api/auth/forgot-password',body:{email:objetivo.email}},
+  {method:'GET',path:'/api/auth/verify-reset-token/token-de-prueba'},
+  {method:'POST',path:'/api/auth/reset-password',body:{token:'token-de-prueba',newPassword:'Temporal2026!'}},
+  {method:'POST',path:'/api/forgot-password',body:{email:objetivo.email}},
+  {method:'GET',path:'/api/verify-reset-token/token-de-prueba'},
+  {method:'POST',path:'/api/reset-password',body:{token:'token-de-prueba',newPassword:'Temporal2026!'}}
+ ];
+ for(const endpoint of endpointsRecuperacionDeshabilitados){
+  const response=await fetch(`${url}${endpoint.path}`,{
+   method:endpoint.method,
+   headers:{'Content-Type':'application/json'},
+   body:endpoint.body?JSON.stringify(endpoint.body):undefined
+  });
+  assert.equal(response.status,404,`${endpoint.method} ${endpoint.path} debe estar deshabilitado`);
+ }
+ await pool.execute(
+  'INSERT INTO recuperaciones_password(usuario_id,token_hash,expires_at) VALUES(?,?,DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 HOUR))',
+  [4,'a'.repeat(64)]
+ );
+ const endpointReset=`${url}/api/usuarios/4/password`;
+ const denegado=await fetch(endpointReset,{method:'PATCH',headers,body:JSON.stringify({newPassword:'Temporal2026!'})});
+ assert.equal(denegado.status,403);
+ const contraseñaInvalida=await fetch(endpointReset,{method:'PATCH',headers:adminHeaders,body:JSON.stringify({newPassword:'123'})});
+ assert.equal(contraseñaInvalida.status,400);
+ const restablecido=await fetch(endpointReset,{method:'PATCH',headers:adminHeaders,body:JSON.stringify({newPassword:'Temporal2026!'})});
+ assert.equal(restablecido.status,200);
+ const respuestaReset=await restablecido.json();
+ assert.equal(respuestaReset.mensaje,'Contraseña restablecida correctamente');
+ assert.equal(respuestaReset.password_hash,undefined);
+ const [[hashActualizado]]=await pool.execute('SELECT password_hash FROM usuarios WHERE id=4');
+ assert.equal(await bcrypt.compare('Temporal2026!',hashActualizado.password_hash),true);
+ const [[tokensPendientes]]=await pool.execute('SELECT COUNT(*) cantidad FROM recuperaciones_password WHERE usuario_id=4');
+ assert.equal(tokensPendientes.cantidad,0);
  const post=await fetch(`${url}/api/mensajes`,{method:'POST',headers,body:JSON.stringify({texto:'Verificación HTTP sin Mongo'})});assert.equal(post.status,201);
  const denied=await fetch(`${url}/api/empleados`,{method:'POST',headers,body:'{}'});assert.equal(denied.status,403);
  const sales=await fetch(`${url}/api/sales/all`,{headers});assert.equal(sales.status,200);

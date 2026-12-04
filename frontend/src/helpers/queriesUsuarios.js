@@ -71,6 +71,20 @@ export const updateUser = async (id, userData) => {
   }
 };
 
+export const resetUserPassword = async (id, newPassword) => {
+  const response = await axios.patch(
+    `${URL_USUARIOS}/${id}/password`,
+    { newPassword },
+    {
+      withCredentials: true,
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    }
+  );
+  return response.data;
+};
+
 // Eliminar usuario
 export const deleteUser = async (id) => {
   try {

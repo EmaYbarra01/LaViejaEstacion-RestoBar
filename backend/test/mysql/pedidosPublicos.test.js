@@ -32,11 +32,11 @@ before(async()=>{
 });
 after(async()=>{if(db)await db.end();});
 const scenario=(name,fn)=>test(name,{skip:!enabled},async()=>{await db.beginTransaction();try{await fn();}finally{await db.rollback();}});
-scenario('públicos: domicilio sin mesa ni empleado ficticio; precios y stock salen de MySQL',async()=>{
+scenario('públicos: domicilio de bebidas pasa a Listo; precios y stock salen de MySQL',async()=>{
  const [[antes]]=await db.execute('SELECT stock,precio FROM productos WHERE id=1');
  const {id}=await publicos.crear(datos({total:1,mozo:3,productos:[{producto:1,cantidad:2,precioUnitario:0.01}]}));
  const [[p]]=await db.execute('SELECT * FROM pedidos WHERE id=?',[id]);
- assert.equal(p.mesa_id,null);assert.equal(p.mozo_id,null);assert.equal(p.estado,'Pendiente');assert.equal(p.metodo_pago,'Pendiente');assert.equal(p.total,Number(antes.precio)*2);
+ assert.equal(p.mesa_id,null);assert.equal(p.mozo_id,null);assert.equal(p.estado,'Listo');assert.equal(p.estado_cocina,'Listo');assert.ok(p.fecha_listo);assert.equal(p.metodo_pago,'Pendiente');assert.equal(p.total,Number(antes.precio)*2);
  const [[despues]]=await db.execute('SELECT stock FROM productos WHERE id=1');assert.equal(despues.stock,Number(antes.stock)-2);
  const [[r]]=await db.execute('SELECT * FROM pedidos_publicos WHERE pedido_id=?',[id]);assert.equal(r.cliente_direccion,'Calle de prueba 123');assert.equal(r.metodo_pago_solicitado,'Efectivo');
  const [[h]]=await db.execute('SELECT usuario_id FROM historial_estados_pedido WHERE pedido_id=?',[id]);assert.equal(h.usuario_id,null);
@@ -56,15 +56,15 @@ scenario('públicos: productos repetidos no evaden stock; un fallo revierte pedi
  await assert.rejects(publicos.crear(datos({tipoPedido:'Local',numeroMesa:999999})),/mesa/);
 });
 scenario('públicos: cocina, entrega por gerente, cobro y reportes incluyen pedidos sin mozo',async()=>{
- const {id}=await publicos.crear(datos());
+ const {id}=await publicos.crear(datos({productos:[{producto:2,cantidad:2}]}));
  await internos.cambiarEstado({id,usuario:5,estado:'En Preparación'});await internos.cambiarEstado({id,usuario:5,estado:'Listo'});
- await internos.cambiarEstado({id,usuario:2,estado:'Entregado'});await internos.cobrar({id,usuario:4,metodoPago:'Efectivo',montoPagado:16000});
+ await internos.cambiarEstado({id,usuario:2,estado:'Entregado'});await internos.cobrar({id,usuario:4,metodoPago:'Efectivo',montoPagado:35000});
  const ventas=await reportes.ventas(2);assert.ok(ventas.pedidos.some(p=>p.id===id));
- const agregado=ventas.pedidos.find(p=>p.id===id);assert.equal(agregado.total,14400);assert.equal(agregado.mozo.id,null);
- assert.equal(ventas.resumen.total,60100);
+ const agregado=ventas.pedidos.find(p=>p.id===id);assert.equal(agregado.total,30600);assert.equal(agregado.mozo.id,null);
+ assert.equal(ventas.resumen.total,76300);
 });
 scenario('públicos: mozo puede entregar un pedido sin asignar y queda registrado como responsable',async()=>{
- const {id}=await publicos.crear(datos());await internos.cambiarEstado({id,usuario:5,estado:'En Preparación'});await internos.cambiarEstado({id,usuario:5,estado:'Listo'});
+ const {id}=await publicos.crear(datos({productos:[{producto:2,cantidad:1}]}));await internos.cambiarEstado({id,usuario:5,estado:'En Preparación'});await internos.cambiarEstado({id,usuario:5,estado:'Listo'});
  await internos.cambiarEstado({id,usuario:3,estado:'Entregado'});
  const [[p]]=await db.execute('SELECT mozo_id,nombre_mozo_historico FROM pedidos WHERE id=?',[id]);assert.equal(p.mozo_id,3);assert.ok(p.nombre_mozo_historico.trim());
 });
@@ -96,18 +96,33 @@ test('públicos: concurrencia, HTTP, cocina y caja funcionan sin importar modelo
   assert.equal(escaso.filter(x=>x.status==='fulfilled').length,1);
   process.env.MYSQL_DATABASE=database;process.env.JWT_SECRET_KEY='clave-efimera-publicos';process.env.EMAIL_USER='';process.env.EMAIL_PASS='';process.env.EMAIL_PEDIDOS_RESTAURANTE='';
   const {default:express}=await import('express');const {default:jwt}=await import('jsonwebtoken');
-  const {default:router}=await import('../../src/routes/pedidos.routes.js');apiPool=(await import('../../src/database/mysql/pool.js')).pool;
-  const app=express();app.use(express.json());app.use('/api',router);
+  const {default:router}=await import('../../src/routes/pedidos.routes.js');
+  const {default:cocinaRouter}=await import('../../src/routes/cocina.routes.js');apiPool=(await import('../../src/database/mysql/pool.js')).pool;
+  const app=express();app.use(express.json());app.use('/api',router);app.use('/api/cocina',cocinaRouter);
   server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
   const base=`http://127.0.0.1:${server.address().port}/api/pedidos`;
+  const api=`http://127.0.0.1:${server.address().port}/api`;
   console.log=()=>{};console.warn=()=>{};
   const body=datos({solicitudId:'http-pedido-prueba'});
   const r=await fetch(`${base}/publico`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal(r.status,201);
-  const {pedido}=await r.json();assert.equal(pedido.tipoPedido,'Domicilio');assert.equal(pedido.mesa,null);assert.equal(pedido.mozo,null);assert.equal(pedido.cliente.nombre,body.cliente.nombre);
+  const {pedido}=await r.json();assert.equal(pedido.tipoPedido,'Domicilio');assert.equal(pedido.mesa,null);assert.equal(pedido.mozo,null);assert.equal(pedido.cliente.nombre,body.cliente.nombre);assert.equal(pedido.estado,'Listo');
   const retry=await fetch(`${base}/publico`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal(retry.status,200);assert.equal((await retry.json()).pedido.id,pedido.id);
+  const cuerpoMixto=datos({solicitudId:'http-pedido-mixto',productos:[{producto:1,cantidad:1},{producto:2,cantidad:1}]});
+  const respuestaMixta=await fetch(`${base}/publico`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cuerpoMixto)});assert.equal(respuestaMixta.status,201);
+  const {pedido:pedidoMixto}=await respuestaMixta.json();assert.equal(pedidoMixto.estado,'Pendiente');assert.equal(pedidoMixto.productos.length,2);
   const headers={Authorization:`Bearer ${jwt.sign({usuarioId:2,rol:'Gerente'},process.env.JWT_SECRET_KEY)}`};
   const lista=await fetch(base,{headers});assert.equal(lista.status,200);assert.ok((await lista.json()).some(p=>p.id===pedido.id));
   const caja=await fetch(`${base}/caja/pendientes`,{headers});assert.equal(caja.status,200);assert.ok((await caja.json()).some(p=>p.id===pedido.id));
+  const pedidosCocina=await fetch(`${api}/cocina/pedidos?estado=Pendiente`,{headers});assert.equal(pedidosCocina.status,200);
+  const pedidosPendientesCocina=(await pedidosCocina.json()).pedidos;
+  const pedidoMixtoCocina=pedidosPendientesCocina.find(p=>p.id===pedidoMixto.id);
+  assert.ok(pedidoMixtoCocina);assert.equal(pedidoMixtoCocina.productos.length,1);assert.equal(pedidoMixtoCocina.productos[0].producto.categoria,'Comidas');
+  const pedidosListosCocina=await fetch(`${api}/cocina/pedidos?estado=Listo`,{headers});assert.equal(pedidosListosCocina.status,200);
+  assert.ok(!(await pedidosListosCocina.json()).pedidos.some(p=>p.id===pedido.id));
+  const pedidoDetalleCocina=await fetch(`${api}/cocina/pedidos/${pedido.id}`,{headers});assert.equal(pedidoDetalleCocina.status,404);
+  const cocinaAnterior=await fetch(`${base}/cocina/pendientes`,{headers});assert.equal(cocinaAnterior.status,200);
+  const pedidoMixtoAnterior=(await cocinaAnterior.json()).find(p=>p.id===pedidoMixto.id);
+  assert.ok(pedidoMixtoAnterior);assert.equal(pedidoMixtoAnterior.productos.length,1);
   const [incidencias]=await pool.query('SELECT * FROM v_incidencias_integridad');assert.deepEqual(incidencias,[]);
  } finally {
   console.log=log;console.warn=warn;

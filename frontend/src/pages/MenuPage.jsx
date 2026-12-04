@@ -4,6 +4,7 @@ import { FaHamburger, FaCocktail, FaIceCream, FaChevronDown, FaMoon, FaSun, FaAr
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import { formatClockDate, formatClockTime } from '../utils/clockFormat';
+import { formatCurrency } from '../utils/currencyFormatter';
 import { getScrollTop, scrollPageTo as scrollerScrollTo } from '../utils/pageScroll';
 import './MenuPage.css';
 import { AccessibilityTrigger } from '../components/AccessibilityWidget';
@@ -171,7 +172,7 @@ const MenuPage = ({ isNightMode, onToggleNightMode }) => {
                                                             </div>
                                                             <div className="mv-card-head">
                                                                 <h3 className="mv-card-name">{item.nombre}</h3>
-                                                                <span className="mv-card-price">${item.precio?.toFixed(2)}</span>
+                                                                <span className="mv-card-price">${formatCurrency(item.precio)}</span>
                                                             </div>
                                                             <p className="mv-card-desc">{item.descripcion}</p>
                                                             <div className="mv-card-foot">

@@ -481,4 +481,23 @@
   .acciones-boton-texto {
     display: none;
   }
+
+  .tabla-container {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-content {
+    width: calc(100% - 16px);
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    margin: 8px;
+    overflow-y: auto;
+  }
+
+  .btn-limpiar-filtros,
+  .tabla-container button {
+    min-height: 44px;
+  }
 }
