@@ -7,6 +7,7 @@ import {
   actualizarEmpleado,
   desactivarEmpleado,
   eliminarEmpleado,
+  obtenerInformePagoTotal,
   registrarAsistencia,
   registrarPago,
   obtenerAsistencias,
@@ -38,6 +39,13 @@ router.get(
   verificarToken,
   verificarRol(['SuperAdministrador']),
   obtenerEstadosPorDia
+);
+
+router.get(
+  '/informe-pago-total',
+  verificarToken,
+  verificarRol(['SuperAdministrador', 'Gerente']),
+  obtenerInformePagoTotal
 );
 
 // Obtener un empleado por ID

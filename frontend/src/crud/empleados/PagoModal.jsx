@@ -12,25 +12,10 @@ import {
     Grid
 } from "@mui/material";
 import { formatCurrency } from '../../utils/currencyFormatter';
+import { getSalarioEmpleado } from '../../utils/salarioEmpleado';
 
 const PagoModal = (props) => {
     const { form, handleChange, handleSubmit, open, onClose, empleado } = props;
-    
-    const SALARIOS_POR_CARGO = {
-      'SuperAdministrador': 1800000,
-      'Gerente': 1550000,
-      'Encargado de Cocina': 1400000,
-      'Mozo': 1050000,
-      'Cajero': 1200000
-    };
-    
-    const getSalarioEmpleado = (emp) => {
-      if (!emp) return 0;
-      if (emp.salarioMensual > 0) {
-        return emp.salarioMensual;
-      }
-      return SALARIOS_POR_CARGO[emp.cargo] || 0;
-    };
     
     const meses = [
         { value: 1, label: 'Enero' },
@@ -74,6 +59,20 @@ const PagoModal = (props) => {
                     )}
                     
                     <Grid container spacing={2}>
+                        <Grid item xs={12}>
+                            <TextField
+                                fullWidth
+                                name="fechaPago"
+                                type="date"
+                                value={form.fechaPago || ''}
+                                onChange={handleChange}
+                                label="Fecha de pago *"
+                                required
+                                InputLabelProps={{ shrink: true }}
+                                inputProps={{ max: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10) }}
+                            />
+                        </Grid>
+
                         {/* Mes */}
                         <Grid item xs={12} sm={6}>
                             <FormControl fullWidth required>
