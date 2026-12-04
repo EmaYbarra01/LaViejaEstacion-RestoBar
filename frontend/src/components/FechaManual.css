@@ -1,0 +1,68 @@
+.employee-page-content .fecha-manual.fecha-manual input,
+.fecha-manual.fecha-manual input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--app-border) !important;
+  border-radius: 6px;
+  background: var(--app-surface) !important;
+  color: var(--app-text) !important;
+  font: inherit;
+  font-size: 1rem;
+  line-height: normal;
+}
+
+.employee-page-content .fecha-manual.fecha-manual input:focus,
+.fecha-manual.fecha-manual input:focus {
+  outline: none;
+  border-color: var(--app-accent) !important;
+  box-shadow: 0 0 0 3px rgba(79, 34, 43, 0.16) !important;
+}
+
+.fecha-manual .fecha-manual-campos {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.fecha-manual .fecha-manual-campos:focus-within {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px rgba(79, 34, 43, 0.16);
+}
+
+.fecha-manual-parte {
+  display: inline-flex;
+  align-items: center;
+}
+
+.employee-page-content .fecha-manual.fecha-manual .fecha-manual-segmento,
+.fecha-manual.fecha-manual .fecha-manual-segmento {
+  display: inline-block;
+  width: 3.2ch;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  text-align: center;
+}
+
+.employee-page-content .fecha-manual.fecha-manual .fecha-manual-parte:last-child .fecha-manual-segmento,
+.fecha-manual.fecha-manual .fecha-manual-parte:last-child .fecha-manual-segmento {
+  width: 5.5ch;
+}
