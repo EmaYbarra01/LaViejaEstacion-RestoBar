@@ -32,9 +32,12 @@ export function empleadosService(pool){return {
  const mes=dia().slice(0,7);const [j]=await c.execute(`SELECT e.usuario_id,SUM(a.presente=1) diasTrabajados,0 diasInasistencias FROM asistencias a JOIN empleados e ON e.id=a.empleado_id WHERE DATE_FORMAT(a.fecha,'%Y-%m')=? GROUP BY e.usuario_id`,[mes]);
  const [faltas]=await c.execute(`SELECT e.usuario_id,COUNT(*) n FROM inasistencias a JOIN empleados e ON e.id=a.empleado_id WHERE DATE_FORMAT(a.fecha,'%Y-%m')=? GROUP BY e.usuario_id`,[mes]);
  const [tot]=await c.query('SELECT e.usuario_id,COUNT(a.id) totalAsistencias,(SELECT COUNT(*) FROM inasistencias i WHERE i.empleado_id=e.id) totalInasistencias FROM empleados e LEFT JOIN asistencias a ON a.empleado_id=e.id GROUP BY e.id,e.usuario_id');
- const [pagos]=await c.execute('SELECT e.usuario_id,COUNT(*) totalPagos,SUM(mes=? AND anio=?) pagadoMesActual FROM pagos_empleado p JOIN empleados e ON e.id=p.empleado_id GROUP BY e.usuario_id',[Number(mes.slice(5)),Number(mes.slice(0,4))]);
+ const [pagos]=await c.execute(`SELECT e.usuario_id,COUNT(*) totalPagos,
+ SUM(CASE WHEN p.mes=? AND p.anio=? THEN p.monto ELSE 0 END) montoPagadoMesActual
+ FROM pagos_empleado p JOIN empleados e ON e.id=p.empleado_id GROUP BY e.usuario_id`,[Number(mes.slice(5)),Number(mes.slice(0,4))]);
  return rows.map(r=>{const a=j.find(x=>x.usuario_id===r.id)||{},b=tot.find(x=>x.usuario_id===r.id)||{},p=pagos.find(x=>x.usuario_id===r.id)||{};
- return {...formato(r),diasTrabajados:Number(a.diasTrabajados||0),diasInasistencias:Number(faltas.find(x=>x.usuario_id===r.id)?.n||0),totalAsistencias:Number(b.totalAsistencias||0),totalInasistencias:Number(b.totalInasistencias||0),totalPagos:Number(p.totalPagos||0),pagadoMesActual:!!Number(p.pagadoMesActual||0)};});});},
+ const montoPagadoMesActual=Number(p.montoPagadoMesActual||0);
+ return {...formato(r),diasTrabajados:Number(a.diasTrabajados||0),diasInasistencias:Number(faltas.find(x=>x.usuario_id===r.id)?.n||0),totalAsistencias:Number(b.totalAsistencias||0),totalInasistencias:Number(b.totalInasistencias||0),totalPagos:Number(p.totalPagos||0),montoPagadoMesActual,pagadoMesActual:montoPagadoMesActual>0};});});},
  async obtener(usuario,id){return transaction(pool,async c=>{await permiso(c,usuario);return registro(c,id);});},
  async crear(usuario,b){return transaction(pool,async c=>{await permiso(c,usuario,true);
  const email=texto(b.email,'Email',254).toLowerCase();check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'Email inválido');
@@ -69,12 +72,36 @@ export function empleadosService(pool){return {
  const [r]=presente?await c.execute('INSERT INTO asistencias(empleado_id,fecha,presente,hora_entrada,hora_salida,observaciones) VALUES(?,?,TRUE,?,?,?)',[e.id,fecha,entrada||null,salida||null,obs]):await c.execute('INSERT INTO inasistencias(empleado_id,fecha,motivo,observaciones) VALUES(?,?,?,?)',[e.id,fecha,motivo,obs]);
  return {_id:String(r.insertId),fecha:`${fecha}T12:00:00-03:00`,presente,horaEntrada:entrada,horaSalida:salida,motivo:b.motivo||'',observaciones:b.observaciones||''};});},
  async pagar(usuario,id,b){return transaction(pool,async c=>{await permiso(c,usuario,true);id=positiveId(id);await c.execute('SELECT id FROM usuarios WHERE id=? FOR UPDATE',[id]);await registro(c,id,true);
- const mes=entero(b.mes,1,12,'Mes'),anio=entero(b.anio,2000,9999,'Año'),monto=dinero(b.monto,'Monto',true),metodo=b.metodoPago||'Efectivo';check(['Efectivo','Transferencia','Cheque'].includes(metodo),'Método de pago inválido');
+ const mes=entero(b.mes,1,12,'Mes'),anio=entero(b.anio,2000,9999,'Año'),monto=dinero(b.monto,'Monto',true),metodo=b.metodoPago||'Efectivo',fechaPago=dia(b.fechaPago);check(['Efectivo','Transferencia','Cheque'].includes(metodo),'Método de pago inválido');check(fechaPago<=dia(),'La fecha de pago no puede ser futura');
  const [[e]]=await c.execute('SELECT id FROM empleados WHERE usuario_id=?',[id]);
- const [r]=await c.execute('INSERT INTO pagos_empleado(empleado_id,mes,anio,monto,metodo_pago,observaciones) VALUES(?,?,?,?,?,?)',[e.id,mes,anio,monto,metodo,texto(b.observaciones??'','Observaciones',500,false)]);
- return {_id:String(r.insertId),mes,anio,monto,metodoPago:metodo,observaciones:b.observaciones||'',fechaPago:new Date()};});},
+ const [r]=await c.execute(`INSERT INTO pagos_empleado(empleado_id,mes,anio,monto,fecha_pago,fecha_registro,metodo_pago,observaciones)
+ VALUES(?,?,?,?,STR_TO_DATE(CONCAT(?, ' 15:00:00'),'%Y-%m-%d %H:%i:%s'),UTC_TIMESTAMP(3),?,?)`,
+ [e.id,mes,anio,monto,fechaPago,metodo,texto(b.observaciones??'','Observaciones',500,false)]);
+ const [[pago]]=await c.execute(`SELECT DATE_FORMAT(DATE_SUB(fecha_pago,INTERVAL 3 HOUR),'%Y-%m-%d') fechaPago,
+ DATE_FORMAT(DATE_SUB(fecha_registro,INTERVAL 3 HOUR),'%Y-%m-%d %H:%i:%s') fechaRegistro
+ FROM pagos_empleado WHERE id=?`,[r.insertId]);
+ return {_id:String(r.insertId),mes,anio,monto,metodoPago:metodo,observaciones:b.observaciones||'',fechaPago:pago.fechaPago,fechaRegistro:pago.fechaRegistro};});},
+ async informePagoTotal(usuario){return transaction(pool,async c=>{await permiso(c,usuario);
+ const [rows]=await c.query(`SELECT e.usuario_id id,u.nombre,u.apellido,u.activo usuarioActivo,
+ e.cargo,e.salario_mensual salarioMensual,DATE_FORMAT(COALESCE(e.fecha_contratacion,u.fecha_ingreso),'%Y-%m-%d') fechaContratacion,e.activo empleadoActivo,
+ p.id pagoId,p.mes,p.anio,p.monto,DATE_FORMAT(DATE_SUB(p.fecha_pago,INTERVAL 3 HOUR),'%Y-%m-%d') fechaPago,
+ DATE_FORMAT(DATE_SUB(p.fecha_registro,INTERVAL 3 HOUR),'%Y-%m-%d %H:%i:%s') fechaRegistro,
+ p.metodo_pago metodoPago,p.observaciones
+ FROM empleados e JOIN usuarios u ON u.id=e.usuario_id
+ LEFT JOIN pagos_empleado p ON p.empleado_id=e.id
+ ORDER BY u.apellido,u.nombre,p.anio DESC,p.mes DESC,p.fecha_pago,p.id`);
+ const empleadosMap=new Map();
+ for(const row of rows){
+ let empleado=empleadosMap.get(row.id);
+ if(!empleado){empleado={_id:String(row.id),usuario:{_id:String(row.id),nombre:row.nombre,apellido:row.apellido},cargo:row.cargo,salarioMensual:Number(row.salarioMensual||0),fechaContratacion:row.fechaContratacion,activo:!!row.usuarioActivo&&!!row.empleadoActivo,pagos:[]};empleadosMap.set(row.id,empleado);}
+ if(row.pagoId!==null){empleado.pagos.push({_id:String(row.pagoId),mes:Number(row.mes),anio:Number(row.anio),monto:Number(row.monto),fechaPago:row.fechaPago,fechaRegistro:row.fechaRegistro,metodoPago:row.metodoPago,observaciones:row.observaciones});}
+ }
+ return {empleados:[...empleadosMap.values()]};});},
  async historial(usuario,id,tipo,q={}){return transaction(pool,async c=>{await permiso(c,usuario);const empleado=await registro(c,id);const [[legajo]]=await c.execute('SELECT id FROM empleados WHERE usuario_id=?',[positiveId(id)]);if(!legajo)return {empleado,[tipo]:[]};let rows;
- if(tipo==='pagos'){[rows]=await c.execute('SELECT id,mes,anio,monto,metodo_pago metodoPago,observaciones,fecha_pago fechaPago FROM pagos_empleado WHERE empleado_id=? ORDER BY anio DESC,mes DESC',[legajo.id]);}
+ if(tipo==='pagos'){[rows]=await c.execute(`SELECT id,mes,anio,monto,metodo_pago metodoPago,observaciones,
+ DATE_FORMAT(DATE_SUB(fecha_pago,INTERVAL 3 HOUR),'%Y-%m-%d') fechaPago,
+ DATE_FORMAT(DATE_SUB(fecha_registro,INTERVAL 3 HOUR),'%Y-%m-%d %H:%i:%s') fechaRegistro
+ FROM pagos_empleado WHERE empleado_id=? ORDER BY anio DESC,mes DESC,fecha_pago,id`,[legajo.id]);}
  else {const filtros=['empleado_id=?'],values=[legajo.id];
  if(q.mes!==undefined||q.anio!==undefined){const m=entero(q.mes,1,12,'Mes'),a=entero(q.anio,2000,9999,'Año');filtros.push('MONTH(fecha)=?','YEAR(fecha)=?');values.push(m,a);}
  const columnas=tipo==='asistencias'?`presente,TIME_FORMAT(hora_entrada,'%H:%i') horaEntrada,TIME_FORMAT(hora_salida,'%H:%i') horaSalida,'' motivo`:`FALSE presente,'' horaEntrada,'' horaSalida,motivo`;

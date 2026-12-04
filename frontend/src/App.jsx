@@ -28,6 +28,7 @@ import AdminReservas from "./pages/AdminReservas";
 import CalendarioReservas from "./pages/CalendarioReservas";
 import MisReservas from "./pages/MisReservas";
 import Empleados from "./pages/Empleados";
+import InformePagoTotal from "./pages/InformePagoTotal";
 import AdminPasswordResets from "./pages/AdminPasswordResets";
 import Dashboard from "./pages/Dashboard";
 import SuperadminDashboard from "./pages/SuperadminDashboard";
@@ -183,6 +184,11 @@ function App() {
             <Route path="empleados" element={
               <ProtectedRoute role={["SuperAdministrador", "Gerente"]}>
                 <Empleados />
+              </ProtectedRoute>
+            } />
+            <Route path="empleados/informe-pago-total" element={
+              <ProtectedRoute role={["SuperAdministrador", "Gerente"]}>
+                <InformePagoTotal />
               </ProtectedRoute>
             } />
             <Route path="usuarios" element={

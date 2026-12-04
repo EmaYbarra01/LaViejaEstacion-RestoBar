@@ -15,7 +15,7 @@ npm run db:mysql:check
 npm run dev
 ```
 
-No ejecutar db:mysql:setup ni INSTALAR_BASE_DATOS.sql en una base con datos. La migración final aplica las actualizaciones 005, 006 y 007; no recarga datos iniciales.
+No ejecutar db:mysql:setup ni INSTALAR_BASE_DATOS.sql en una base con datos. La migración final aplica las actualizaciones 005, 006, 007 y 009; no recarga datos iniciales. La migración 009 permite varios movimientos de pago por período y agrega fecha de registro. Si ya ejecutaste la migración final antes de recibir estos cambios, ejecutá `npm run db:mysql:migrate:pagos-empleado`. Los pagos anteriores se conservan; su fecha de registro queda vacía porque no estaba almacenada.
 
 La migración del historial de empleados debe ejecutarse con la aplicación detenida y sin otras escrituras en las tablas de usuarios o empleados. Crea un estado inicial y registra los cambios posteriores; no reconstruye estados previos. La instalación puede repetirse sin reiniciar el historial.
 

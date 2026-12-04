@@ -373,9 +373,10 @@ CREATE TABLE pagos_empleado (
  anio SMALLINT UNSIGNED NOT NULL,
  monto DECIMAL(12,2) NOT NULL,
  fecha_pago DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ fecha_registro DATETIME(3) NULL,
  metodo_pago ENUM('Efectivo','Transferencia','Cheque') NOT NULL,
  observaciones VARCHAR(500) NOT NULL DEFAULT '',
- UNIQUE (empleado_id,mes,anio),
+ INDEX idx_pagos_empleado_periodo (empleado_id,anio,mes),
  FOREIGN KEY (empleado_id) REFERENCES empleados(id),
  CHECK (mes BETWEEN 1 AND 12 AND anio >= 2000 AND monto > 0)
 ) ENGINE=InnoDB;

@@ -16,7 +16,7 @@ const options={host:process.env.MYSQL_HOST||'127.0.0.1',port:Number(process.env.
 const previous={MYSQL_DATABASE:process.env.MYSQL_DATABASE,PORT:process.env.PORT,JWT_SECRET_KEY:process.env.JWT_SECRET_KEY,MONGODB_URI:process.env.MONGODB_URI};
 before(async()=>{if(!enabled)return;
  admin=await mysql.createConnection(options);await admin.query(`CREATE DATABASE ${dbname}`);await admin.query(`USE ${dbname}`);
- for(const file of ['001_schema.sql','002_integridad.sql','003_datos_iniciales.sql','005_compras_pagos.sql','006_pedidos_publicos.sql','007_modulos_restantes.sql']){
+ for(const file of ['001_schema.sql','002_integridad.sql','003_datos_iniciales.sql','005_compras_pagos.sql','006_pedidos_publicos.sql','007_modulos_restantes.sql','009_pagos_empleado_movimientos.sql']){
  const sql=(await readFile(new URL(`../../database/mysql/${file}`,import.meta.url),'utf8')).replaceAll('la_vieja_estacion',dbname);for(const statement of statements(sql))await admin.query(statement);
  }
  const incremental=(await readFile(new URL('../../database/mysql/007_modulos_restantes.sql',import.meta.url),'utf8')).replaceAll('la_vieja_estacion',dbname);for(const statement of statements(incremental))await admin.query(statement);
@@ -66,15 +66,28 @@ test('final: altas atómicas, hash de contraseña y DNI duplicado sin usuario hu
  await empleados.actualizar(1,e._id,{activo:false});assert.equal((await empleados.obtener(1,e._id)).usuario.activo,false);
  await empleados.actualizar(1,e._id,{activo:true});assert.equal((await empleados.obtener(1,e._id)).activo,true);
 });
-test('final: asistencia/inasistencia excluyentes, fechas y pagos mensuales únicos',op,async()=>{
+test('final: jornadas excluyentes y pagos parciales repetidos con fechas separadas',op,async()=>{
  await empleados.jornada(1,3,{fecha:'2026-10-21',horaEntrada:'08:00',horaSalida:'14:00'});
  await assert.rejects(empleados.jornada(1,3,{fecha:'2026-10-21'},false),e=>e.status===409);
  await empleados.jornada(1,3,{fecha:'2026-10-22',motivo:'Licencia'},false);
  await assert.rejects(empleados.jornada(1,3,{fecha:'2026-02-30'}),/Fecha/);
  assert.equal((await empleados.historial(2,3,'asistencias',{mes:10,anio:2026})).asistencias.length,2);
  assert.equal((await empleados.historial(2,3,'inasistencias',{mes:10,anio:2026})).inasistencias.length,2);
- const r=await Promise.allSettled([empleados.pagar(1,3,{mes:10,anio:2026,monto:120000}),empleados.pagar(1,3,{mes:10,anio:2026,monto:120000})]);assert.equal(r.filter(x=>x.status==='fulfilled').length,1);
- assert.equal((await empleados.historial(2,3,'pagos')).pagos.length,2);
+ const historialAntes=(await empleados.historial(2,3,'pagos')).pagos;
+ const pagosAntes=historialAntes.filter(p=>p.mes===10&&p.anio===2026).length;
+ const movimientos=await Promise.all([
+  empleados.pagar(1,3,{mes:10,anio:2026,monto:70000,fechaPago:'2026-10-25'}),
+  empleados.pagar(1,3,{mes:10,anio:2026,monto:50000,fechaPago:'2026-10-26'})
+ ]);
+ assert.equal(movimientos.length,2);
+ assert.deepEqual(movimientos.map(p=>p.fechaPago),['2026-10-25','2026-10-26']);
+ assert.ok(movimientos.every(p=>p.fechaRegistro));
+ assert.equal((await empleados.historial(2,3,'pagos')).pagos.length,historialAntes.length+2);
+ const informe=await empleados.informePagoTotal(1);
+ const empleadoInforme=informe.empleados.find(e=>e._id==='3');
+ assert.equal(empleadoInforme.pagos.filter(p=>p.mes===10&&p.anio===2026).length,pagosAntes+2);
+ await assert.rejects(empleados.pagar(1,3,{mes:10,anio:2026,monto:1,fechaPago:'2026-02-30'}),/Fecha/);
+ await assert.rejects(empleados.informePagoTotal(3),e=>e.status===403);
  await assert.rejects(empleados.eliminar(1,3),e=>e.code==='ER_ROW_IS_REFERENCED_2');
 });
 test('final: mensajes conservan contratos y toman identidad y rol de SQL',op,async()=>{
@@ -114,10 +127,13 @@ test('final: servidor completo arranca sin Mongo, HTTP login, empleados y mensaj
  assert.equal((await (await fetch(url)).json()).estado,'Activo');
  const [[gerente]]=await pool.execute('SELECT email FROM usuarios WHERE id=2');const login=await fetch(`${url}/api/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:gerente.email,password:'RestoBar2026!'})});assert.equal(login.status,200);const sesion=await login.json(),headers={Authorization:`Bearer ${sesion.token}`,'Content-Type':'application/json'};
  const emp=await fetch(`${url}/api/empleados`,{headers});assert.equal(emp.status,200);assert.ok((await emp.json()).length>=9);
+ assert.equal((await fetch(`${url}/api/empleados/informe-pago-total`,{headers})).status,200);
  assert.equal((await fetch(`${url}/api/empleados/historial-estados?fecha=2026-01-04`,{headers})).status,403);
  const [[superadmin]]=await pool.execute('SELECT email FROM usuarios WHERE id=1');
  const loginAdmin=await fetch(`${url}/api/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:superadmin.email,password:'RestoBar2026!'})});
  const adminHeaders={Authorization:`Bearer ${(await loginAdmin.json()).token}`,'Content-Type':'application/json'};
+ const informeResponse=await fetch(`${url}/api/empleados/informe-pago-total`,{headers:adminHeaders});
+ assert.equal(informeResponse.status,200);assert.ok(Array.isArray((await informeResponse.json()).empleados));
  assert.equal((await fetch(`${url}/api/auth/verify`,{headers:adminHeaders})).status,200);
  const historico=await fetch(`${url}/api/empleados/historial-estados?fecha=2026-01-04`,{headers:adminHeaders});
  assert.equal(historico.status,200);assert.ok(Array.isArray((await historico.json()).empleados));

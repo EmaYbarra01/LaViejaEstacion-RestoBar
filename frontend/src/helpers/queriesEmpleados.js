@@ -19,6 +19,14 @@ export const getAllEmpleados = async () => {
   }
 };
 
+export const getInformePagoTotal = async signal => {
+  const response = await axios.get(`${URL_EMPLEADOS}/informe-pago-total`, {
+    signal,
+    withCredentials: true
+  });
+  return response.data;
+};
+
 export const getEstadosEmpleadosPorDia = async (fecha, signal) => {
   const response = await axios.get(`${URL_EMPLEADOS}/historial-estados`, {
     params: { fecha },

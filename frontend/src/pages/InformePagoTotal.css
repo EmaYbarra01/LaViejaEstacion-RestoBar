@@ -1,0 +1,619 @@
+.pay-report-page {
+  padding: 1.25rem;
+  color: #3b2428;
+}
+
+.pay-report-toolbar {
+  display: flex;
+  max-width: 1500px;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 auto 1rem;
+}
+
+.pay-report-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid rgba(79, 34, 43, 0.3);
+  border-radius: 7px;
+  background: #fff;
+  color: #4f222b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pay-report-toolbar button.primary {
+  border-color: #4f222b;
+  background: #4f222b;
+  color: #fff;
+}
+
+.pay-report-toolbar button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pay-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pay-report-card {
+  max-width: 1500px;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid rgba(79, 34, 43, 0.14);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(59, 36, 40, 0.08);
+}
+
+.pay-report-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem 1.75rem;
+  background: linear-gradient(135deg, #4f222b, #3b2428);
+  color: #fff;
+}
+
+.pay-report-header h1 {
+  margin: 0.35rem 0;
+  color: #fff;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.pay-report-header p {
+  margin: 0;
+  color: #f5efe6;
+}
+
+.pay-report-brand {
+  color: #f5efe6;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.pay-report-scope {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 20px;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.pay-report-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem 0;
+}
+
+.pay-report-tabs button,
+.pay-report-clear {
+  min-height: 38px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid rgba(79, 34, 43, 0.25);
+  border-radius: 6px;
+  background: #fff;
+  color: #4f222b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pay-report-tabs button.active {
+  border-color: #4f222b;
+  background: #4f222b;
+  color: #fff;
+}
+
+.pay-report-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1rem 1.5rem;
+  padding: 1rem;
+  border-left: 4px solid #4f222b;
+  border-radius: 7px;
+  background: #f9f7f3;
+}
+
+.pay-report-filters label {
+  display: grid;
+  gap: 0.35rem;
+  color: #3b2428;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pay-report-filters select,
+.pay-report-filters input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #d5c9c4;
+  border-radius: 6px;
+  background: #fff;
+  color: #3b2428;
+  font: inherit;
+  font-size: 0.84rem;
+  text-transform: none;
+}
+
+.pay-report-alert {
+  margin: 1rem 1.5rem;
+  padding: 0.8rem 1rem;
+  border-radius: 7px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.pay-report-alert.info {
+  border: 1px solid #d8c59d;
+  background: #fff8e7;
+  color: #5b4926;
+}
+
+.pay-report-alert.secondary {
+  margin-top: -0.5rem;
+  background: #f9f7f3;
+  color: #5c5052;
+}
+
+.pay-report-alert.error {
+  border: 1px solid #ef9a9a;
+  background: #ffebee;
+  color: #9f1d25;
+}
+
+.pay-report-employee {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid rgba(79, 34, 43, 0.14);
+  border-radius: 8px;
+  background: #fbf8f3;
+}
+
+.pay-report-employee div {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.pay-report-employee span {
+  color: #716164;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pay-report-employee strong {
+  color: #4f222b;
+}
+
+.pay-report-summary,
+.pay-report-table-section {
+  padding: 1.5rem;
+}
+
+.pay-report-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.pay-report-section-title h2 {
+  margin: 0;
+  color: #4f222b;
+  font-size: 1.12rem;
+}
+
+.pay-report-section-title p {
+  margin: 0.3rem 0 0;
+  color: #74676a;
+  font-size: 0.8rem;
+}
+
+.pay-report-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 0.75rem;
+}
+
+.pay-report-metric {
+  display: grid;
+  align-content: space-between;
+  min-height: 85px;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(79, 34, 43, 0.13);
+  border-left: 4px solid #4f222b;
+  border-radius: 7px;
+  background: #f8f3ec;
+}
+
+.pay-report-metric span {
+  color: #6f6264;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.pay-report-metric strong {
+  color: #4f222b;
+  font-size: 1.08rem;
+}
+
+.pay-report-metric.paid {
+  border-left-color: #2e7d32;
+}
+
+.pay-report-metric.paid strong {
+  color: #2e7d32;
+}
+
+.pay-report-metric.pending {
+  border-left-color: #c62828;
+}
+
+.pay-report-metric.pending strong {
+  color: #b3261e;
+}
+
+.pay-report-metric.unavailable strong {
+  font-size: 0.9rem;
+}
+
+.pay-report-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 7px;
+  background: #f9f7f3;
+  font-size: 0.83rem;
+}
+
+.pay-report-table-wrap {
+  overflow-x: auto;
+}
+
+.pay-report-table {
+  width: 100%;
+  min-width: 1150px;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.pay-report-table th {
+  padding: 0.75rem 0.55rem;
+  background: linear-gradient(135deg, #4f222b, #3b2428);
+  color: #fff;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pay-report-table td {
+  padding: 0.65rem 0.55rem;
+  border-bottom: 1px solid #eee8e4;
+  white-space: nowrap;
+}
+
+.pay-report-table td small {
+  display: block;
+  margin-top: 0.2rem;
+  color: #74676a;
+  white-space: normal;
+}
+
+.pay-report-period-row:hover {
+  background: #faf7f3;
+}
+
+.pay-report-expand {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4f222b;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pay-report-status {
+  display: inline-flex;
+  padding: 0.3rem 0.55rem;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.pay-report-status.pagado {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+
+.pay-report-status.parcial {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.pay-report-status.pendiente {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.pay-report-status.sin-base {
+  background: #eceff1;
+  color: #455a64;
+}
+
+.pay-report-movement-row td {
+  padding: 1rem;
+  background: #faf7f3;
+  white-space: normal;
+}
+
+.pay-report-movement-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.pay-report-movement-heading span {
+  color: #716164;
+  font-size: 0.75rem;
+}
+
+.pay-report-movements {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pay-report-movement {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(130px, 1fr));
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px solid #eee4df;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.78rem;
+}
+
+.pay-report-movement strong {
+  text-align: right;
+}
+
+.pay-report-movement small {
+  grid-column: 1 / -1;
+  color: #74676a;
+}
+
+.pay-report-no-movements,
+.pay-report-state {
+  padding: 1.5rem;
+  color: #74676a;
+  text-align: center;
+}
+
+.pay-report-footer {
+  padding: 0.9rem 1.5rem;
+  border-top: 1px solid #eee;
+  background: #f9f7f3;
+  color: #62575a;
+  font-size: 0.75rem;
+}
+
+.pay-report-pdf-host {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  z-index: -1;
+  width: 1100px;
+  pointer-events: none;
+}
+
+.pay-report-pdf-document {
+  width: 1100px;
+  padding: 28px;
+  background: #fff;
+  color: #302326;
+  font-family: Arial, sans-serif;
+}
+
+.pay-report-pdf-header {
+  padding: 20px;
+  background: #4f222b;
+  color: #fff;
+}
+
+.pay-report-pdf-header h1 {
+  margin: 8px 0;
+  color: #fff;
+  font-size: 26px;
+}
+
+.pay-report-pdf-header span {
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.pay-report-pdf-header p {
+  margin: 4px 0;
+  color: #fff;
+}
+
+.pay-report-pdf-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.pay-report-pdf-summary div {
+  padding: 10px;
+  border: 1px solid #e6ddd8;
+  background: #f8f3ec;
+}
+
+.pay-report-pdf-summary span {
+  display: block;
+  color: #6f6264;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pay-report-pdf-summary strong {
+  display: block;
+  margin-top: 5px;
+  color: #4f222b;
+  font-size: 14px;
+}
+
+.pay-report-pdf-disclaimer {
+  padding: 10px;
+  background: #fff8e7;
+  color: #5b4926;
+  font-size: 11px;
+}
+
+.pay-report-pdf-period {
+  margin-top: 16px;
+  break-inside: avoid;
+}
+
+.pay-report-pdf-period h2 {
+  padding: 8px 10px;
+  background: #f3e7cd;
+  color: #4f222b;
+  font-size: 15px;
+}
+
+.pay-report-pdf-period h3 {
+  color: #4f222b;
+  font-size: 12px;
+}
+
+.pay-report-pdf-period table {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+  font-size: 9px;
+}
+
+.pay-report-pdf-period th,
+.pay-report-pdf-period td {
+  padding: 6px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+.pay-report-pdf-period th {
+  background: #f7f3ef;
+}
+
+.pay-report-pdf-document > footer {
+  margin-top: 20px;
+  padding-top: 10px;
+  border-top: 1px solid #ddd;
+  color: #74676a;
+  font-size: 10px;
+}
+
+@media (max-width: 720px) {
+  .pay-report-page {
+    padding: 0.6rem;
+  }
+
+  .pay-report-toolbar,
+  .pay-report-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pay-report-toolbar .pay-report-actions {
+    justify-content: flex-end;
+  }
+
+  .pay-report-header {
+    padding: 1.2rem;
+  }
+
+  .pay-report-summary,
+  .pay-report-table-section {
+    padding: 1rem;
+  }
+
+  .pay-report-filters,
+  .pay-report-alert {
+    margin-right: 1rem;
+    margin-left: 1rem;
+  }
+
+  .pay-report-movement {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .pay-report-pdf-host,
+  .pay-report-pdf-host * {
+    visibility: visible !important;
+  }
+
+  .pay-report-pdf-host {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    z-index: 9999 !important;
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .pay-report-pdf-document {
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .pay-report-pdf-header {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .pay-report-pdf-period {
+    break-inside: avoid;
+  }
+}

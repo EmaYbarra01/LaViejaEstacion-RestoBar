@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { 
   getAllEmpleados, 
   getEstadosEmpleadosPorDia,
@@ -46,11 +47,13 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import Swal from 'sweetalert2';
 import { formatCurrency } from '../utils/currencyFormatter';
+import { getSalarioEmpleado as obtenerSalarioEmpleado } from '../utils/salarioEmpleado';
 import FechaManual from '../components/FechaManual';
 import { fechaISO } from '../utils/fechaManual';
 import "./AdminPage.css";
 
 const Empleados = () => {
+  const navigate = useNavigate();
   const { user } = useUserStore();
   const isSuperAdmin = user?.role === 'SuperAdministrador';
   const isGerente = user?.role === 'Gerente';
@@ -69,7 +72,6 @@ const Empleados = () => {
   const [openAsistenciaModal, setOpenAsistenciaModal] = useState(false);
   const [openPagoModal, setOpenPagoModal] = useState(false);
   const [openInasistenciaModal, setOpenInasistenciaModal] = useState(false);
-  const [openInformePago, setOpenInformePago] = useState(false);
   const [openDetalleModal, setOpenDetalleModal] = useState(false);
   const [empleadoDetalle, setEmpleadoDetalle] = useState(null);
   const [isEdit, setIsEdit] = useState(false);
@@ -77,24 +79,17 @@ const Empleados = () => {
   const [anchorEl, setAnchorEl] = useState(null);
   const [menuEmpleado, setMenuEmpleado] = useState(null);
 
-  const SALARIOS_POR_CARGO = {
-    'SuperAdministrador': 1800000,
-    'Gerente': 1550000,
-    'Encargado de Cocina': 1400000,
-    'Mozo': 1050000,
-    'Cajero': 1200000
-  };
-
   const getSalarioEmpleado = (empleado) => {
-    if (empleado.salarioMensual > 0) {
-      return empleado.salarioMensual;
-    }
-    return SALARIOS_POR_CARGO[empleado.cargo] || 0;
+    return obtenerSalarioEmpleado(empleado);
   };
-
-  const getSalarioInforme = (empleado) => {
-    const salario = Number(empleado?.sueldo ?? empleado?.salarioMensual ?? empleado?.salario ?? 0);
-    return Number.isFinite(salario) && salario >= 0 ? salario : 0;
+  const getEstadoPagoMesActual = (empleado) => {
+    const salario = getSalarioEmpleado(empleado);
+    const abonado = empleado?.montoPagadoMesActual === undefined
+      ? (empleado?.pagadoMesActual ? salario : 0)
+      : Number(empleado.montoPagadoMesActual) || 0;
+    if (!(salario > 0)) return abonado > 0 ? 'Con pago' : 'Sin base';
+    if (abonado >= salario) return 'Pagado';
+    return abonado > 0 ? 'Parcial' : 'Pendiente';
   };
 
   const [form, setForm] = useState({
@@ -121,6 +116,7 @@ const Empleados = () => {
     mes: new Date().getMonth() + 1,
     anio: new Date().getFullYear(),
     monto: "",
+    fechaPago: hoyArgentina,
     metodoPago: "Efectivo",
     observaciones: ""
   });
@@ -313,10 +309,11 @@ const Empleados = () => {
     e.preventDefault();
     
     try {
-      await registrarPago(selectedEmpleado._id, {
+      const resultadoPago = await registrarPago(selectedEmpleado._id, {
         mes: parseInt(pagoForm.mes),
         anio: parseInt(pagoForm.anio),
         monto: parseFloat(pagoForm.monto),
+        fechaPago: pagoForm.fechaPago,
         metodoPago: pagoForm.metodoPago,
         observaciones: pagoForm.observaciones
       });
@@ -330,14 +327,10 @@ const Empleados = () => {
           return {
             ...emp,
             pagadoMesActual: esMesActual ? true : emp.pagadoMesActual,
-            pagos: [...(emp.pagos || []), {
-              mes: mesPago,
-              anio: anioPago,
-              monto: parseFloat(pagoForm.monto),
-              metodoPago: pagoForm.metodoPago,
-              observaciones: pagoForm.observaciones,
-              fechaPago: new Date()
-            }]
+            montoPagadoMesActual: esMesActual
+              ? (Number(emp.montoPagadoMesActual) || 0) + parseFloat(pagoForm.monto)
+              : emp.montoPagadoMesActual,
+            pagos: [...(emp.pagos || []), resultadoPago.pago]
           };
         }
         return emp;
@@ -396,6 +389,7 @@ const Empleados = () => {
       mes: new Date().getMonth() + 1,
       anio: new Date().getFullYear(),
       monto: "",
+      fechaPago: hoyArgentina,
       metodoPago: "Efectivo",
       observaciones: ""
     });
@@ -414,7 +408,7 @@ const Empleados = () => {
   const handleEdit = (empleado) => {
     setIsEdit(true);
     setSelectedEmpleado(empleado);
-    const salarioPorDefecto = SALARIOS_POR_CARGO[empleado.cargo] || 0;
+    const salarioPorDefecto = getSalarioEmpleado(empleado);
     const salarioReal = empleado.salarioMensual || empleado.salario || 0;
     setForm({
       cargo: empleado.cargo,
@@ -499,6 +493,7 @@ const Empleados = () => {
       mes: new Date().getMonth() + 1,
       anio: new Date().getFullYear(),
       monto: getSalarioEmpleado(empleado),
+      fechaPago: hoyArgentina,
       metodoPago: "Efectivo",
       observaciones: ""
     });
@@ -555,13 +550,6 @@ const Empleados = () => {
   const empleadosFiltrados = empleadosVisibles.filter((empleado) => (
     !isSuperAdmin || filtroEstado === "todos" || empleado.activo === (filtroEstado === "activos")
   ));
-  const pagosInforme = (Array.isArray(empleados) ? empleados : [])
-    .filter((empleado) => Boolean(empleado?.activo))
-    .map((empleado) => ({
-      empleado,
-      monto: getSalarioInforme(empleado)
-    }));
-  const totalPagoInforme = pagosInforme.reduce((total, { monto }) => total + monto, 0);
   const cerrarMenuEmpleado = () => {
     setAnchorEl(null);
     setMenuEmpleado(null);
@@ -596,7 +584,7 @@ const Empleados = () => {
           <Button
             variant="contained"
             startIcon={<PaymentIcon />}
-            onClick={() => setOpenInformePago(true)}
+            onClick={() => navigate('/admin/empleados/informe-pago-total')}
             sx={{
               backgroundColor: 'var(--panel-wine, #4f222b)',
               color: '#f5efe6',
@@ -780,7 +768,7 @@ const Empleados = () => {
                             fontWeight: 700
                           }}
                         >
-                          {empleado.pagadoMesActual ? 'Pagado' : 'Pendiente'}
+                          {getEstadoPagoMesActual(empleado)}
                         </Typography>
                       )}
                     </TableCell>
@@ -871,7 +859,7 @@ const Empleados = () => {
                 ['Salario mensual', `$${formatCurrency(getSalarioEmpleado(empleadoDetalle))}`],
                 ['Asistencias', Number(empleadoDetalle.diasTrabajados ?? 0) || 0],
                 ['Inasistencias', Number(empleadoDetalle.diasInasistencias ?? 0) || 0],
-                ['Pago del mes', empleadoDetalle.pagadoMesActual ? 'Pagado' : 'Pendiente'],
+                ['Pago del mes', getEstadoPagoMesActual(empleadoDetalle)],
                 ['Estado', empleadoDetalle.activo ? 'Activo' : 'Inactivo']
               ].map(([label, value], index, details) => (
                 <Box
@@ -905,103 +893,6 @@ const Empleados = () => {
             }}
             sx={{
               color: '#f5efe6',
-              backgroundColor: 'var(--panel-wine, #4f222b)',
-              '&:hover': { backgroundColor: 'var(--panel-dark, #3b2428)' }
-            }}
-          >
-            Cerrar
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      <Dialog
-        open={openInformePago}
-        onClose={() => setOpenInformePago(false)}
-        aria-labelledby="informe-pago-total-title"
-        fullWidth
-        maxWidth="sm"
-        PaperProps={{
-          sx: {
-            border: '1px solid rgba(100, 47, 58, 0.2)',
-            borderRadius: 2,
-            backgroundColor: 'var(--panel-cream, #f3e7cd)',
-            color: 'var(--panel-dark, #3b2428)'
-          }
-        }}
-      >
-        <DialogTitle id="informe-pago-total-title" sx={{ color: 'var(--panel-wine, #4f222b)', fontWeight: 700 }}>
-          Informe de pago total
-        </DialogTitle>
-        <DialogContent dividers sx={{ borderColor: 'rgba(100, 47, 58, 0.16)' }}>
-          <Typography variant="body2" sx={{ mb: 1.5, color: 'var(--panel-dark, #3b2428)' }}>
-            Nómina mensual estimada de todos los empleados activos.
-          </Typography>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 2,
-              mb: 1.5,
-              p: 1.5,
-              borderRadius: 1.5,
-              color: 'var(--panel-cream, #f3e7cd)',
-              backgroundColor: 'var(--panel-wine, #4f222b)'
-            }}
-          >
-            <Typography variant="body2" sx={{ color: '#f5efe6' }}>
-              {pagosInforme.length} empleados activos
-            </Typography>
-            <Typography variant="h6" sx={{ color: '#f5efe6', fontWeight: 700, whiteSpace: 'nowrap' }}>
-              ${formatCurrency(totalPagoInforme)}
-            </Typography>
-          </Box>
-          {pagosInforme.length > 0 ? (
-            pagosInforme.map(({ empleado, monto }, index) => {
-              const nombre = [
-                empleado?.usuario?.nombre,
-                empleado?.usuario?.apellido
-              ].filter(Boolean).join(' ') || 'Empleado sin nombre';
-
-              return (
-                <Box
-                  key={empleado?._id || empleado?.id || `${nombre}-${index}`}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 2,
-                    py: 1.1,
-                    borderBottom: index < pagosInforme.length - 1
-                      ? '1px solid rgba(100, 47, 58, 0.12)'
-                      : 'none'
-                  }}
-                >
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography sx={{ color: 'var(--panel-dark, #3b2428)', fontWeight: 600 }}>
-                      {nombre}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: 'var(--panel-wine, #4f222b)' }}>
-                      {empleado?.cargo || 'Cargo sin especificar'}
-                    </Typography>
-                  </Box>
-                  <Typography sx={{ color: 'var(--panel-wine, #4f222b)', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                    ${formatCurrency(monto)}
-                  </Typography>
-                </Box>
-              );
-            })
-          ) : (
-            <Typography variant="body2" sx={{ py: 2, color: 'var(--panel-dark, #3b2428)', textAlign: 'center' }}>
-              No hay empleados activos para incluir en el informe.
-            </Typography>
-          )}
-        </DialogContent>
-        <DialogActions sx={{ px: 2, py: 1.5 }}>
-          <Button
-            onClick={() => setOpenInformePago(false)}
-            sx={{
-              color: 'var(--panel-cream, #f3e7cd)',
               backgroundColor: 'var(--panel-wine, #4f222b)',
               '&:hover': { backgroundColor: 'var(--panel-dark, #3b2428)' }
             }}
@@ -1084,7 +975,7 @@ const Empleados = () => {
             Estado: {menuEmpleado?.activo ? 'Activo' : 'Inactivo'}
           </Typography>
           <Typography variant="caption" sx={{ display: 'block', color: 'var(--panel-dark, #3b2428)' }}>
-            Pago del mes: {menuEmpleado?.pagadoMesActual ? 'Pagado' : 'Pendiente'}
+            Pago del mes: {getEstadoPagoMesActual(menuEmpleado)}
           </Typography>
         </Box>
         <Divider sx={{ borderColor: 'rgba(100, 47, 58, 0.18)' }} />
