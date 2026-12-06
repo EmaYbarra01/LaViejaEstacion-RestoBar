@@ -51,9 +51,8 @@ router.post('/pedidos', verificarToken, crearPedido);
 // ⚠️ Temporalmente sin verificarRol
 router.put('/pedidos/:id', verificarToken, actualizarPedido);
 
-// HU5, HU6: Cambiar estado del pedido
 // Cocina: Pendiente → En preparación → Listo
-// Mozo: Listo → Servido
+// Mozo confirma la entrega en mesa; Caja confirma retiro/despacho externo.
 router.patch('/pedidos/:id/estado', verificarToken, cambiarEstadoPedido);
 
 // HU6: Cocina marca pedido como "Listo" (lo envía automáticamente a caja)

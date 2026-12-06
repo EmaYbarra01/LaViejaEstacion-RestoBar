@@ -1,0 +1,194 @@
+.daily-summary {
+  color: var(--app-text);
+}
+
+.daily-summary-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.daily-summary-heading h2 {
+  margin: 0;
+  color: var(--app-ink);
+  font-size: 1.5rem;
+}
+
+.daily-summary-heading p {
+  margin: 0.25rem 0 0;
+  color: var(--app-text-muted);
+  text-transform: capitalize;
+}
+
+.daily-summary-heading button,
+.daily-summary-state button {
+  border: 0;
+  border-radius: 7px;
+  padding: 0.65rem 1rem;
+  background: var(--app-accent);
+  color: var(--app-surface);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.daily-summary-heading button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.daily-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.daily-summary-card,
+.daily-summary-cash,
+.daily-summary-section {
+  min-width: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 9px;
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+.daily-summary-card {
+  padding: 0.9rem 1rem;
+}
+
+.daily-summary-card h3 {
+  margin: 0 0 0.45rem;
+  color: var(--app-text-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.daily-summary-card strong {
+  display: block;
+  color: var(--app-ink);
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.daily-summary-card p {
+  margin: 0.35rem 0 0;
+  color: var(--app-text-muted);
+  font-size: 0.8rem;
+}
+
+.daily-summary-cash {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1rem;
+  padding: 1rem;
+}
+
+.daily-summary-cash h3,
+.daily-summary-section h3 {
+  margin: 0;
+  color: var(--app-ink);
+  font-size: 1rem;
+}
+
+.daily-summary-cash > div:first-child {
+  margin-right: auto;
+}
+
+.daily-summary-cash > div:first-child strong {
+  display: block;
+  margin-top: 0.2rem;
+}
+
+.daily-summary-cash-method {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.daily-summary-tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.daily-summary-section {
+  overflow: hidden;
+}
+
+.daily-summary-section h3 {
+  padding: 0.85rem 1rem 0.65rem;
+}
+
+.daily-summary-table-wrap {
+  overflow-x: auto;
+}
+
+.daily-summary table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.daily-summary th,
+.daily-summary td {
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--app-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.daily-summary th {
+  color: var(--app-text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.daily-summary td:last-child,
+.daily-summary th:last-child {
+  text-align: right;
+}
+
+.daily-summary-state {
+  padding: 1.5rem;
+  color: var(--app-text-muted);
+}
+
+.daily-summary-error,
+.daily-summary-refresh-error {
+  color: #b42318;
+}
+
+.daily-summary-refresh-error {
+  margin: 0 0 0.75rem;
+}
+
+@media (max-width: 1000px) {
+  .daily-summary-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .daily-summary-tables {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .daily-summary-heading {
+    align-items: flex-start;
+  }
+
+  .daily-summary-cards {
+    grid-template-columns: 1fr;
+  }
+}

@@ -14,12 +14,13 @@ const note=value=>{
 };
 async function lockedOrder(c,id){
  const orderId=positiveId(id);
- const [[ref]]=await c.execute('SELECT mesa_id FROM pedidos WHERE id=?',[orderId]);
+ const [[ref]]=await c.execute(`SELECT p.mesa_id,pub.tipo_pedido FROM pedidos p
+  LEFT JOIN pedidos_publicos pub ON pub.pedido_id=p.id WHERE p.id=?`,[orderId]);
  ensure(ref,'Pedido no encontrado',404);
  if(ref.mesa_id!==null)await c.execute('SELECT id FROM mesas WHERE id=? FOR UPDATE',[ref.mesa_id]);
  const [[order]]=await c.execute('SELECT * FROM pedidos WHERE id=? FOR UPDATE',[orderId]);
  ensure(order,'Pedido no encontrado',404);
- return order;
+ return {...order,tipo_pedido:ref.tipo_pedido||(ref.mesa_id===null?'Domicilio':'Local')};
 }
 async function history(c,id,state,user,observation=''){
  await c.execute('INSERT INTO historial_estados_pedido(pedido_id,estado,usuario_id,observacion) VALUES(?,?,?,?)',[id,state,user,observation]);
@@ -90,8 +91,13 @@ export function pedidoService(pool){
    note(observacion);
    ensure(['En Preparación','Listo','Entregado'].includes(estado),'Transición no válida');
    return transaction(pool,async c=>{
-    const user=await actor(c,usuario,estado==='Entregado'?['Mozo',...adminRoles]:kitchenRoles);
+    const user=await actor(c,usuario,[...kitchenRoles,'Mozo','Cajero']);
     const order=await lockedOrder(c,id);
+    const rolesPermitidos=estado!=='Entregado'
+     ? kitchenRoles
+     : order.tipo_pedido==='Local'?['Mozo',...adminRoles]:['Cajero',...adminRoles];
+    ensure(rolesPermitidos.includes(user.rol),
+     estado==='Entregado'?'El pedido de mesa debe ser entregado por un mozo; los pedidos externos se entregan desde Caja': 'El rol no puede cambiar el estado de preparación',403);
     const previous={'En Preparación':'Pendiente',Listo:'En Preparación',Entregado:'Listo'}[estado];
     ensure(order.estado===previous,`El pedido debe estar en ${previous}`);
     if(estado==='Entregado') await c.execute("UPDATE pedidos SET estado='Entregado',fecha_servido=NOW(3) WHERE id=?",[order.id]);

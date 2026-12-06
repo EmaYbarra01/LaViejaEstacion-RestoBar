@@ -249,7 +249,11 @@ const Cocina = () => {
             </div>
 
             <div className="pedido-mesa-info">
-              <span className="mesa-badge">{pedido.tipoPedido === 'Domicilio' ? 'Domicilio' : `Mesa ${pedido.numeroMesa ?? pedido.mesa?.numero ?? ''}`}</span>
+              <span className="mesa-badge">{pedido.tipoPedido === 'Domicilio'
+                ? 'Domicilio'
+                : pedido.tipoPedido === 'Para llevar'
+                  ? 'Para llevar'
+                  : `Mesa ${pedido.numeroMesa ?? pedido.mesa?.numero ?? ''}`}</span>
               <span className={`estado-badge-cocina ${pedido.estado.toLowerCase().replace(' ', '-')}`}>
                 {pedido.estado}
               </span>

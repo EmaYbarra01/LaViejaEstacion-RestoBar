@@ -1501,6 +1501,48 @@
   flex-shrink: 0;
 }
 
+.caja-handoff-required {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #e6d3ac;
+  border-radius: 9px;
+  background: #fff9eb;
+}
+
+.caja-handoff-required p {
+  margin: 0;
+  color: #5b4631;
+}
+
+.caja-handoff-action {
+  min-height: 42px;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 7px;
+  background: #13834b;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.caja-handoff-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.employee-panel-night .caja-handoff-required {
+  border-color: rgba(201, 169, 106, 0.3);
+  background: #3d3428;
+}
+
+.employee-panel-night .caja-handoff-required p {
+  color: #f3e7cd;
+}
+
 .caja-side-card-heading {
   justify-content: space-between;
   gap: 0.5rem;

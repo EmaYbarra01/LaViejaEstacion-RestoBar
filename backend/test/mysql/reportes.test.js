@@ -51,6 +51,36 @@ test('reportes: asistencia, reservas y cocina aplican fechas y permisos',async()
   rol='Mozo';
   await assert.rejects(service.reservas(2,rango),error=>error.status===403);
 });
+test('reportes: resumen diario incluye cortes operativos y ventas agregadas',async()=>{
+  const pedido={id:10,numero_pedido:'PED-10',numero_mesa_historico:3,mozo_id:9,nombre_mozo_historico:'Sofía López',
+    subtotal:100,descuento_monto:0,descuento_porcentaje:0,total:100,fecha_creacion:'2026-10-17 12:00:00',
+    fecha_pago:'2026-10-17 13:00:00',metodo_pago:'Efectivo',monto_aplicado:100,nombre:'Sofía',apellido:'López',email:'sofia@example.test'};
+  const detalle={id:1,pedido_id:10,producto_id:7,nombre_historico:'Empanada',categoria:'Comida',cantidad:2,precio_unitario:50,subtotal:100};
+  const db={
+    query:async(sql)=>sql.includes('FROM detalle_pedido')?[[detalle]]:[[]],
+    beginTransaction:async()=>{},commit:async()=>{},rollback:async()=>{},release:()=>{},
+    execute:async(sql)=>{
+      if(sql.includes('WHERE u.id=? AND u.activo=TRUE'))return [[{id:2,rol:'Gerente'}]];
+      if(sql.includes('FROM pedidos p JOIN pagos_pedido pg'))return [[pedido]];
+      if(sql.includes('pedidosHoy'))return [[{pedidosHoy:1,ventasHoy:100,productosStockBajo:2,empleadosActivos:4,
+        mesasOcupadas:1,pedidosPendientes:1,pedidosActivos:2,reservasHoy:3}]];
+      if(sql.includes('tipoPedido'))return [[{id:10,tipoPedido:'Para llevar'}]];
+      if(sql.includes('mesasTotales'))return [[{mesasTotales:8,mesasOcupadas:1,importeMesasAbiertas:40,deliveryEnCurso:1,mesasEnCurso:1}]];
+      if(sql.includes("WHERE c.estado='Abierto'"))return [[{id:4,turno:'Tarde',efectivoEnCaja:150,nombre:'Lucía',apellido:'Pérez',efectivo:100,transferencia:50}]];
+      return [[]];
+    }
+  };
+  const result=await reportesService({getConnection:async()=>db}).resumenDiario(2,{},new Date('2026-10-17T22:00:00Z'));
+  assert.equal(result.fecha,'2026-10-17');
+  assert.deepEqual(result.ventasDelDia,{cantidad:1,total:100,promedio:100});
+  assert.deepEqual(result.ventasPorTipoPedido,[{tipo:'Para llevar',cantidad:1,total:100}]);
+  assert.deepEqual(result.ventasPorMozo,[{id:'9',nombre:'Sofía López',cantidad:1,total:100}]);
+  assert.deepEqual(result.productosMasVendidos,[{id:'7',nombre:'Empanada',cantidad:2,total:100}]);
+  assert.equal(result.mesas.importeAbierto,40);
+  assert.equal(result.deliveryEnCurso,1);
+  assert.equal(result.cajaActiva.efectivoEnCaja,150);
+  assert.equal(result.metricas.reservasHoy,3);
+});
 const enabled=process.env.MYSQL_TESTS==='1';
 let db,service,pedidos,compras;
 before(async()=>{

@@ -109,13 +109,21 @@
 }
 
 .home-title {
-  margin: 8px 0 12px;
+  margin: 8px 0 2px;
   color: #fff;
   font: 600 clamp(2.5rem, 5.5vw, 4.75rem) "Cormorant Garamond", Georgia, serif;
   letter-spacing: 7px;
   line-height: 1.05;
   text-transform: uppercase;
   text-shadow: 0 2px 8px #000;
+}
+
+.home-subtitle {
+  margin: 0 0 12px;
+  color: #c9a96a;
+  font: 600 clamp(1.1rem, 2vw, 1.4rem) "Cormorant Garamond", Georgia, serif;
+  letter-spacing: 4px;
+  text-shadow: 0 2px 5px #000;
 }
 
 .home-tagline {

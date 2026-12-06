@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { FaUtensils, FaFacebookF, FaTwitter, FaTripadvisor, FaBars, FaTimes, FaUser, FaSignOutAlt, FaMoon, FaSun } from 'react-icons/fa';
 import './Header.css';
@@ -7,30 +7,11 @@ import useUserStore from '../store/useUserStore';
 export default function Header({ isNightMode, onToggleNightMode }) {
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [currentDateTime, setCurrentDateTime] = useState(new Date());
   // Obtener datos del usuario desde Zustand
   const { user, isAuthenticated, logout } = useUserStore();
 
-  useEffect(() => {
-    // Actualizar reloj cada segundo para mostrar AM/PM
-    const timer = setInterval(() => {
-      setCurrentDateTime(new Date());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
-  };
-
-  const formatDate = (date) => {
-    const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-    const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    return `${days[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]}`;
-  };
-
-  const formatTime = (date) => {
-    return date.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
   };
 
   const handleLogout = async () => {
@@ -158,10 +139,6 @@ export default function Header({ isNightMode, onToggleNightMode }) {
           >
             {isNightMode ? <FaSun /> : <FaMoon />}
           </button>
-          <div className="datetime-display">
-            <div className="date-text">{formatDate(currentDateTime)}</div>
-            <div className="time-text">{formatTime(currentDateTime)}</div>
-          </div>
         </div>
       </div>
     </header>

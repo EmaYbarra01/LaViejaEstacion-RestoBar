@@ -9,7 +9,11 @@ const PedidoDetalleLectura = ({ pedido, onClose }) => (
       <div className="detalle-header">
         <button className="btn-back" onClick={onClose} aria-label="Cerrar detalle">←</button>
         <div className="detalle-header-titulo">
-          <h2>{pedido.tipoPedido === 'Domicilio' ? 'Domicilio' : `Mesa ${pedido.numeroMesa || 'S/N'}`}</h2>
+          <h2>{pedido.tipoPedido === 'Domicilio'
+            ? 'Domicilio'
+            : pedido.tipoPedido === 'Para llevar'
+              ? 'Para llevar'
+              : `Mesa ${pedido.numeroMesa || 'S/N'}`}</h2>
           <div className="detalle-header-meta">
             <span className="detalle-badge">{pedido.estado || 'Pendiente'}</span>
             <span className="detalle-meta-item">👤 {pedido.nombreMozo || pedido.mozo?.nombre || 'Sin mozo'}</span>

@@ -15,7 +15,10 @@ export function validarHora(hora) {
   check(typeof hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(hora), 'Hora inválida (HH:MM)');
   return hora;
 }
-export function validarDatos(datos, { anticipacion = true } = {}) {
+export function validarDatos(datos, {
+  anticipacion = true,
+  comensalesMaximo = CONFIGURACION_RESERVAS.comensalesMaximo
+} = {}) {
   check(datos && typeof datos === 'object' && !Array.isArray(datos), 'Datos de reserva inválidos');
   const text = (value, min, max, nombre) => {
     check(typeof value === 'string', `${nombre} inválido`);
@@ -24,15 +27,15 @@ export function validarDatos(datos, { anticipacion = true } = {}) {
     return result;
   };
   const cliente = text(datos.cliente, 2, 100, 'Cliente');
-  const email = text(datos.email, 3, 254, 'Email').toLowerCase();
-  check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Email inválido');
+  const email = datos.email == null ? '' : text(datos.email, 0, 254, 'Email').toLowerCase();
+  check(!email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Email inválido');
   const telefono = text(datos.telefono, 10, 10, 'Teléfono');
   check(/^\d{10}$/.test(telefono), 'El teléfono debe tener 10 dígitos');
   const fecha = validarFecha(datos.fecha), hora = validarHora(datos.hora);
   const comensales = Number(datos.comensales);
   check(Number.isInteger(comensales) && comensales >= CONFIGURACION_RESERVAS.comensalesMinimo
-    && comensales <= CONFIGURACION_RESERVAS.comensalesMaximo,
-  `Comensales: entero entre ${CONFIGURACION_RESERVAS.comensalesMinimo} y ${CONFIGURACION_RESERVAS.comensalesMaximo}`);
+    && comensales <= comensalesMaximo,
+  `Comensales: entero entre ${CONFIGURACION_RESERVAS.comensalesMinimo} y ${comensalesMaximo}`);
   const comentarios = text(datos.comentarios ?? '', 0, 500, 'Comentarios');
   const horario = validarHorarioAtencion(fecha, hora);
   check(horario.valido, horario.mensaje);
@@ -163,7 +166,11 @@ export function reservaService(pool) {
         check(activa(anterior.estado), 'No se puede modificar una reserva finalizada');
         const combinado = { ...anterior, ...datos };
         const cambiaFecha = combinado.fecha !== anterior.fecha || combinado.hora !== anterior.hora;
-        const validos = validarDatos(combinado, { anticipacion: cambiaFecha });
+        const conservaComensales = Number(combinado.comensales) === Number(anterior.comensales);
+        const comensalesMaximo = conservaComensales
+          ? Math.max(CONFIGURACION_RESERVAS.comensalesMaximo, Number(anterior.comensales))
+          : CONFIGURACION_RESERVAS.comensalesMaximo;
+        const validos = validarDatos(combinado, { anticipacion: cambiaFecha, comensalesMaximo });
         const estado = datos.estado ?? anterior.estado;
         check(estados.includes(estado), 'Estado inválido');
         const numero = datos.numeroMesa === undefined ? anterior.numeroMesa : datos.numeroMesa;

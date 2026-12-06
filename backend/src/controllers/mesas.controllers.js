@@ -172,7 +172,7 @@ export const crearMesa = manejar(async (req,c) => {
   const numero = entero(b.numero,'Número'), capacidad = entero(b.capacidad,'Capacidad');
   const [r] = await c.execute(
     `INSERT INTO mesas(numero,capacidad,ubicacion,codigo_qr) VALUES(?,?,?,?)`,
-    [numero,capacidad,texto(b.ubicacion,'Ubicación',150,'Salón Principal') || 'Salón Principal',texto(b.codigoQR,'Código QR',10000)]
+    [numero,capacidad,texto(b.ubicacion,'Ubicación',150,'Salón') || 'Salón',texto(b.codigoQR,'Código QR',10000)]
   );
   const mesa = datosMesa(await buscar(c,r.insertId));
   return { status:201,body:{mensaje:'Mesa creada exitosamente',mesa},notificar:mesa };

@@ -23,11 +23,10 @@ const FECHAS_ESPECIALES = {
 };
 
 const Reservas = ({ isNightMode, onToggleNightMode }) => {
-  const maxComensales = 10;
+  const maxComensales = 8;
   const maxFecha = '9999-12-31';
   const [formData, setFormData] = useState({
     cliente: '',
-    email: '',
     telefono: '',
     fecha: '',
     hora: '',
@@ -58,7 +57,7 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
     setIsSubmitting(true);
 
     // Validación básica
-    if (!formData.cliente || !formData.email || !formData.telefono || !formData.fecha || !formData.hora) {
+    if (!formData.cliente || !formData.telefono || !formData.fecha || !formData.hora) {
       await Swal.fire({
         icon: 'warning',
         title: 'Datos incompletos',
@@ -99,11 +98,10 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
       // Preparar datos para enviar al backend
       const reservaData = {
         cliente: formData.cliente,
-        email: formData.email,
         telefono: formData.telefono,
         fecha: formData.fecha,
         hora: formData.hora,
-        comensales: formData.comensales === 'evento-especial' ? 10 : parseInt(formData.comensales),
+        comensales: formData.comensales === 'evento-especial' ? maxComensales : parseInt(formData.comensales),
         eventoEspecial: formData.comensales === 'evento-especial',
         comentarios: formData.comentarios
       };
@@ -148,7 +146,6 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
         // Limpiar formulario
         setFormData({
           cliente: '',
-          email: '',
           telefono: '',
           fecha: '',
           hora: '',
@@ -228,20 +225,7 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
             </div>
           </div>
 
-          <div className="rs-row rs-c2">
-            <div className="ps-field">
-              <label htmlFor="email">Email *</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="tu@email.com"
-                required
-              />
-            </div>
-
+          <div className="rs-row rs-c1">
             <div className="ps-field">
               <label htmlFor="telefono">Teléfono *</label>
               <input
@@ -297,7 +281,7 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
                 onChange={handleChange}
                 required
               >
-                <option value="evento-especial">Evento especial (más de 10 personas)</option>
+                <option value="evento-especial">Evento especial (más de 8 personas)</option>
                 {Array.from({ length: maxComensales }, (_, index) => index + 1).map(num => (
                   <option key={num} value={num}>{num} {num === 1 ? 'persona' : 'personas'}</option>
                 ))}
@@ -308,12 +292,12 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
           {formData.comensales === 'evento-especial' ? (
             <div className="rs-aviso">
               <strong>Organizá tu evento especial</strong>
-              <p>Para más de 10 personas, contactanos directamente:</p>
+              <p>Para más de 8 personas, contactanos directamente:</p>
               <a href="mailto:laviejaestacionbar@gmail.com">laviejaestacionbar@gmail.com</a>
               <a href="tel:+543816364592">+54 381 636-4592</a>
             </div>
           ) : (
-            <p className="rs-aviso-txt">¿Son más de 10 personas? Elegí “Evento especial”.</p>
+            <p className="rs-aviso-txt">¿Son más de 8 personas? Elegí “Evento especial”.</p>
           )}
 
           <div className="rs-info">
@@ -393,8 +377,7 @@ const Reservas = ({ isNightMode, onToggleNightMode }) => {
             </div>
             <p className="rs-note">
               <strong>Importante:</strong> Si necesitas cancelar o modificar tu reserva,
-              puedes hacerlo desde el enlace que recibirás en el correo o contactándonos
-              directamente con al menos 2 horas de anticipación.
+              contactanos directamente con al menos 2 horas de anticipación.
             </p>
           </div>
         </section>

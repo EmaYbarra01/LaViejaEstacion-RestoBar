@@ -17,7 +17,13 @@ test('rechaza fechas inexistentes, horas mal formadas y comensales fraccionarios
   assert.throws(()=>validarFecha('2026-10-21 OR 1=1'), /Fecha inválida/);
   assert.throws(()=>validarHora('24:00'), /Hora inválida/);
   assert.throws(()=>validarDatos(datos({comensales:1.5})), /Comensales/);
+  assert.throws(()=>validarDatos(datos({comensales:9,hora:'20:00'})), /Comensales/);
   assert.throws(()=>validarDatos(datos({telefono:'123'})), /Teléfono/);
+});
+test('el email de una reserva es opcional, pero si se informa debe ser válido', () => {
+  assert.equal(validarDatos(datos({email:'',hora:'20:00'})).email, '');
+  assert.equal(validarDatos(datos({email:undefined,hora:'20:00'})).email, '');
+  assert.throws(()=>validarDatos(datos({email:'correo-invalido',hora:'20:00'})), /Email inválido/);
 });
 test('la ocupación dura dos horas y permite comenzar justo al finalizar', () => {
   assert.equal(seSuperponen('19:00','20:30'),true);

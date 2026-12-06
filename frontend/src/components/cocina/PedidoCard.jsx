@@ -53,7 +53,11 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
   return (
     <div className={`pedido-card ${getEstadoClase()} ${getUrgenciaClase()}`}>
       <div className="pedido-mesa-linea">
-        <span>{pedido.tipoPedido === 'Domicilio' ? 'DOMICILIO' : `MESA: ${pedido.numeroMesa ?? 'S/N'}`}</span>
+        <span>{pedido.tipoPedido === 'Domicilio'
+          ? 'DOMICILIO'
+          : pedido.tipoPedido === 'Para llevar'
+            ? 'PARA LLEVAR'
+            : `MESA: ${pedido.numeroMesa ?? 'S/N'}`}</span>
         <span className="tiempo-transcurrido">HACE: {tiempoTranscurrido()}</span>
       </div>
 

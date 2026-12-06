@@ -8,7 +8,7 @@ function texto(value,max,nombre,requerido=false) {
 }
 export function validarPedidoPublico(body) {
   check(body && typeof body==='object','Datos del pedido inválidos');
-  check(['Local','Domicilio'].includes(body.tipoPedido),'Tipo de pedido inválido');
+  check(['Local','Para llevar','Domicilio'].includes(body.tipoPedido),'Tipo de pedido inválido');
   check(body.cliente && typeof body.cliente==='object','Datos del cliente requeridos');
   const esLocal=body.tipoPedido==='Local';
   const cliente={

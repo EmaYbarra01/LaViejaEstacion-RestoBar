@@ -16,6 +16,10 @@ test('públicos: valida contacto, dirección, mesa y cantidades sin aceptar IDs 
  assert.throws(()=>validarPedidoPublico(datos({productos:[{producto:1,cantidad:-1}]})),/Cantidad/);
  assert.throws(()=>validarPedidoPublico(datos({productos:[{producto:1,cantidad:true}]})),/Cantidad/);
  assert.equal(validarPedidoPublico(datos()).tipoPedido,'Domicilio');
+ const paraLlevar=validarPedidoPublico(datos({tipoPedido:'Para llevar',cliente:{...datos().cliente,direccion:''}}));
+ assert.equal(paraLlevar.tipoPedido,'Para llevar');
+ assert.equal(paraLlevar.numeroMesa,null);
+ assert.equal(paraLlevar.cliente.direccion,'');
 });
 test('públicos: permite domicilios sin email del cliente',()=>{
  const pedido=datos();
@@ -55,6 +59,23 @@ scenario('públicos: productos repetidos no evaden stock; un fallo revierte pedi
  await assert.rejects(publicos.crear(datos({productos:[{producto:999999,cantidad:1}]})),/disponible/);
  await assert.rejects(publicos.crear(datos({tipoPedido:'Local',numeroMesa:999999})),/mesa/);
 });
+scenario('públicos: para llevar se crea sin mesa ni dirección y Caja confirma la entrega antes del cobro',async()=>{
+ const cuerpo=datos({solicitudId:'pedido-para-llevar-test',tipoPedido:'Para llevar',
+  cliente:{nombre:'Cliente retiro',telefono:'3811234567',email:'',direccion:'',referencia:''},
+  productos:[{producto:2,cantidad:1}]});
+ const {id}=await publicos.crear(cuerpo);
+ const [[pedido]]=await db.execute('SELECT mesa_id,estado FROM pedidos WHERE id=?',[id]);
+ const [[publico]]=await db.execute('SELECT tipo_pedido,cliente_direccion FROM pedidos_publicos WHERE pedido_id=?',[id]);
+ assert.equal(pedido.mesa_id,null);assert.equal(pedido.estado,'Pendiente');
+ assert.equal(publico.tipo_pedido,'Para llevar');assert.equal(publico.cliente_direccion,'');
+ await internos.cambiarEstado({id,usuario:5,estado:'En Preparación'});
+ await internos.cambiarEstado({id,usuario:5,estado:'Listo'});
+ await assert.rejects(internos.cambiarEstado({id,usuario:3,estado:'Entregado'}),error=>error.status===403);
+ await internos.cambiarEstado({id,usuario:4,estado:'Entregado'});
+ await internos.cobrar({id,usuario:4,metodoPago:'Efectivo',montoPagado:'20000'});
+ const [[pagado]]=await db.execute('SELECT estado FROM pedidos WHERE id=?',[id]);
+ assert.equal(pagado.estado,'Cobrado');
+});
 scenario('públicos: cocina, entrega por gerente, cobro y reportes incluyen pedidos sin mozo',async()=>{
  const {id}=await publicos.crear(datos({productos:[{producto:2,cantidad:2}]}));
  await internos.cambiarEstado({id,usuario:5,estado:'En Preparación'});await internos.cambiarEstado({id,usuario:5,estado:'Listo'});
@@ -63,10 +84,11 @@ scenario('públicos: cocina, entrega por gerente, cobro y reportes incluyen pedi
  const agregado=ventas.pedidos.find(p=>p.id===id);assert.equal(agregado.total,30600);assert.equal(agregado.mozo.id,null);
  assert.equal(ventas.resumen.total,76300);
 });
-scenario('públicos: mozo puede entregar un pedido sin asignar y queda registrado como responsable',async()=>{
+scenario('públicos: el cajero entrega pedidos externos y los mozos no pueden confirmarlos',async()=>{
  const {id}=await publicos.crear(datos({productos:[{producto:2,cantidad:1}]}));await internos.cambiarEstado({id,usuario:5,estado:'En Preparación'});await internos.cambiarEstado({id,usuario:5,estado:'Listo'});
- await internos.cambiarEstado({id,usuario:3,estado:'Entregado'});
- const [[p]]=await db.execute('SELECT mozo_id,nombre_mozo_historico FROM pedidos WHERE id=?',[id]);assert.equal(p.mozo_id,3);assert.ok(p.nombre_mozo_historico.trim());
+ await assert.rejects(internos.cambiarEstado({id,usuario:3,estado:'Entregado'}),error=>error.status===403);
+ await internos.cambiarEstado({id,usuario:4,estado:'Entregado'});
+ const [[p]]=await db.execute('SELECT mozo_id,nombre_mozo_historico FROM pedidos WHERE id=?',[id]);assert.equal(p.mozo_id,null);assert.ok(p.nombre_mozo_historico.trim());
 });
 scenario('públicos: cancelar repone stock una sola vez y no modifica otras mesas',async()=>{
  const [[antes]]=await db.execute('SELECT stock FROM productos WHERE id=1');
@@ -80,12 +102,12 @@ test('públicos: concurrencia, HTTP, cocina y caja funcionan sin importar modelo
  let pool,apiPool,server;const log=console.log,warn=console.warn;
  const prev={};for(const key of ['MYSQL_DATABASE','JWT_SECRET_KEY','EMAIL_USER','EMAIL_PASS','EMAIL_PEDIDOS_RESTAURANTE'])prev[key]=process.env[key];
  try {
-  for(const file of ['001_schema.sql','002_integridad.sql','003_datos_iniciales.sql','005_compras_pagos.sql','006_pedidos_publicos.sql']){
+  for(const file of ['001_schema.sql','002_integridad.sql','003_datos_iniciales.sql','005_compras_pagos.sql','006_pedidos_publicos.sql','010_pedidos_para_llevar.sql']){
    const sql=(await readFile(new URL(`../../database/mysql/${file}`,import.meta.url),'utf8')).replaceAll('la_vieja_estacion',database);
    for(const statement of statements(sql))await admin.query(statement);
   }
   // Verificar que la actualización incremental puede repetirse sin borrar datos.
-  const sql=(await readFile(new URL('../../database/mysql/006_pedidos_publicos.sql',import.meta.url),'utf8')).replaceAll('la_vieja_estacion',database);
+  const sql=(await readFile(new URL('../../database/mysql/010_pedidos_para_llevar.sql',import.meta.url),'utf8')).replaceAll('la_vieja_estacion',database);
   for(const statement of statements(sql))await admin.query(statement);
   pool=mysql.createPool({host:process.env.MYSQL_HOST||'127.0.0.1',port:Number(process.env.MYSQL_PORT||3306),user:process.env.MYSQL_USER||'root',password:process.env.MYSQL_PASSWORD||'',database,decimalNumbers:true,timezone:'Z'});
   const real=pedidosPublicosService(pool);

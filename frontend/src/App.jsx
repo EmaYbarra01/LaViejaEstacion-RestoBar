@@ -32,6 +32,7 @@ import InformePagoTotal from "./pages/InformePagoTotal";
 import AdminPasswordResets from "./pages/AdminPasswordResets";
 import Dashboard from "./pages/Dashboard";
 import SuperadminDashboard from "./pages/SuperadminDashboard";
+import ResumenDia from "./pages/ResumenDia";
 import Reportes from "./pages/Reportes";
 import EmployeePanelLayout from "./components/EmployeePanelLayout";
 import { AccessibilityProvider, AccessibilityTrigger } from "./components/AccessibilityWidget";
@@ -173,6 +174,7 @@ function App() {
             </ProtectedRoute>
           }>        
             <Route path="dashboard" element={<SuperadminDashboard />} />
+            <Route path="resumen-dia" element={<ResumenDia />} />
             <Route path="products" element={<Products />} />
             <Route path="sales" element={
               <ProtectedRoute role={["SuperAdministrador", "Gerente"]}>
