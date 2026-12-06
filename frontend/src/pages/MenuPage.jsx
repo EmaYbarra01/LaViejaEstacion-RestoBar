@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FaHamburger, FaCocktail, FaIceCream, FaChevronDown, FaMoon, FaSun, FaArrowUp } from 'react-icons/fa';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
-import { formatClockDate, formatClockTime } from '../utils/clockFormat';
 import { formatCurrency } from '../utils/currencyFormatter';
 import { getScrollTop, scrollPageTo as scrollerScrollTo } from '../utils/pageScroll';
 import './MenuPage.css';
@@ -15,8 +14,8 @@ const navigation = [
     ['Reservas', '/reservas'],
     ['Servicios', '/servicios'],
     ['Quiénes somos', '/quienes-somos'],
-    ['Equipo de desarrollo', '/equipo-desarrollo'],
-    ['Acceso empleados', '/login']
+    ['Acceso empleados', '/login'],
+    ['Equipo de desarrollo', '/equipo-desarrollo']
 ];
 
 const FALLBACK_IMAGE = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="200"%3E%3Crect fill="%234f222b" width="300" height="200"/%3E%3Ctext fill="%23f3e7cd" x="50%25" y="50%25" text-anchor="middle" dy=".3em" font-family="Arial" font-size="16"%3EImagen No Disponible%3C/text%3E%3C/svg%3E';
@@ -28,7 +27,6 @@ const MenuPage = ({ isNightMode, onToggleNightMode }) => {
     const [productos, setProductos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [expandedCategory, setExpandedCategory] = useState(null);
-    const [currentDateTime, setCurrentDateTime] = useState(new Date());
     const [showGoTop, setShowGoTop] = useState(false);
     const [goTopBusy, setGoTopBusy] = useState(false);
     const busyTimer = useRef(null);
@@ -50,11 +48,6 @@ const MenuPage = ({ isNightMode, onToggleNightMode }) => {
     useEffect(() => {
         fetchProductos();
     }, [fetchProductos]);
-
-    useEffect(() => {
-        const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
-        return () => clearInterval(timer);
-    }, []);
 
     // Mismo comportamiento que el botón "Go to top" de noburestaurants.com
     useEffect(() => {
@@ -99,7 +92,6 @@ const MenuPage = ({ isNightMode, onToggleNightMode }) => {
             <div className="mv-brand">
                 <Link to="/">
                     <img src="/logo.svg" alt="La Vieja Estación" />
-                    <span>Ciudad de Trancas</span>
                 </Link>
             </div>
             <nav className="mv-navigation" aria-label="Navegación principal">
@@ -107,10 +99,6 @@ const MenuPage = ({ isNightMode, onToggleNightMode }) => {
                     <Link key={path} to={path} className={path === '/menu' ? 'active' : ''}>{label}</Link>
                 ))}
             </nav>
-            <div className="mv-datetime" aria-label="Fecha y hora">
-                <div>{formatClockDate(currentDateTime)}</div>
-                <strong>{formatClockTime(currentDateTime)}</strong>
-            </div>
 
             <main className="mv-main">
                 <div className="mv-header">

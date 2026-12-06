@@ -3,7 +3,6 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { FaBars, FaMoon, FaSun, FaTimes } from 'react-icons/fa';
 import useUserStore from '../store/useUserStore';
 import './EmployeePanelLayout.css';
-import { formatClockDate, formatClockTime } from '../utils/clockFormat';
 
 const employeeNames = {
   SuperAdministrador: 'Lucas Ferreyra',
@@ -16,6 +15,7 @@ const employeeNames = {
 const links = {
   admin: [
     ['/admin/dashboard', 'Dashboard'],
+    ['/admin/resumen-dia', 'Resumen del día'],
     ['/admin/products', 'Productos'],
     ['/admin/sales', 'Ventas'],
     ['/admin/reservas', 'Reservas'],
@@ -36,8 +36,7 @@ const links = {
     ['/encargado-cocina?vista=pendientes', 'Pendientes'],
     ['/encargado-cocina?vista=preparacion', 'En Cocina'],
     ['/encargado-cocina?vista=listos', 'Listos'],
-    ['/encargado-cocina?vista=entregados', 'Entregados'],
-    ['/encargado-cocina?vista=pagados', 'Pagados']
+    ['/encargado-cocina?vista=entregados', 'Entregados']
   ],
   Cajero: [
     ['/caja', 'Cobros'],
@@ -49,6 +48,7 @@ const normalizeRole = (value) => String(value || '').trim().toLowerCase();
 
 const getPanelTitle = (pathname, roleType, role) => {
   if (pathname.startsWith('/admin/products')) return 'Productos';
+  if (pathname.startsWith('/admin/resumen-dia')) return 'Resumen del día';
   if (pathname.startsWith('/admin/sales')) return 'Ventas';
   if (pathname.startsWith('/admin/reservas')) return 'Reservas';
   if (pathname.startsWith('/admin/calendario')) return 'Calendario';
@@ -82,7 +82,6 @@ function EmployeePanelLayout({
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useUserStore();
-  const [currentDateTime, setCurrentDateTime] = useState(new Date());
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const role = user?.role || 'SuperAdministrador';
   const normalizedRole = normalizeRole(role);
@@ -98,11 +97,6 @@ function EmployeePanelLayout({
     : (roleType === 'admin' ? managementLinks : links[role] || links[roleType] || []);
   const title = pageTitle || getPanelTitle(location.pathname, roleType, role);
   const displayName = user?.nombreCompleto || user?.name || employeeNames[role] || 'Usuario';
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!isMobileNavOpen) return undefined;
@@ -170,10 +164,6 @@ function EmployeePanelLayout({
           </button>
           <h1>LA VIEJA ESTACIÓN</h1>
           <div className="employee-top-actions">
-            <div className="employee-clock">
-              <span>{formatClockDate(currentDateTime)}</span>
-              <strong>{formatClockTime(currentDateTime)}</strong>
-            </div>
             <button type="button" className="employee-theme-toggle" onClick={onToggleNightMode} aria-label="Modo nocturno">
               {isNightMode ? <FaSun /> : <FaMoon />}
             </button>

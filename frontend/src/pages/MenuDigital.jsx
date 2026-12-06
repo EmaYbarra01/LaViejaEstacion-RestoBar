@@ -29,7 +29,6 @@ import {
 } from 'react-icons/fa';
 import useMenuStore from '../store/menuStore';
 import ProductoCard from '../components/menu/ProductoCard';
-import { formatClockDate, formatClockTime } from '../utils/clockFormat';
 import { getScrollTop, scrollPageTo } from '../utils/pageScroll';
 import './MenuPage.css';
 import './MenuDigital.css';
@@ -41,8 +40,8 @@ const navigation = [
   ['Reservas', '/reservas'],
   ['Servicios', '/servicios'],
   ['Quiénes somos', '/quienes-somos'],
-  ['Equipo de desarrollo', '/equipo-desarrollo'],
-  ['Acceso empleados', '/login']
+  ['Acceso empleados', '/login'],
+  ['Equipo de desarrollo', '/equipo-desarrollo']
 ];
 
 const categoryIcons = {
@@ -84,7 +83,6 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
   const [enviandoPedido, setEnviandoPedido] = useState(false);
   const [pedidoEnviado, setPedidoEnviado] = useState(null);
   const activeDialog = pedidoEnviado ? 'success' : checkoutAbierto ? 'checkout' : pedidoAbierto ? 'order' : productoSeleccionado ? 'product' : null;
-  const [currentDateTime, setCurrentDateTime] = useState(new Date());
   const [showGoTop, setShowGoTop] = useState(false);
   const [goTopBusy, setGoTopBusy] = useState(false);
   const busyTimer = useRef(null);
@@ -157,11 +155,6 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
     // Cargar menú al montar componente
     fetchMenu();
   }, [fetchMenu]);
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Mismo comportamiento que el botón "volver arriba" de la página del menú
   useEffect(() => {
@@ -370,7 +363,6 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
       <div className="mv-brand">
         <Link to="/">
           <img src="/logo.svg" alt="La Vieja Estación" />
-          <span>Ciudad de Trancas</span>
         </Link>
       </div>
       <nav className="mv-navigation" aria-label="Navegación principal">
@@ -378,10 +370,6 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
           <Link key={path} to={path} className={path === '/menu' ? 'active' : ''}>{label}</Link>
         ))}
       </nav>
-      <div className="mv-datetime" aria-label="Fecha y hora">
-        <div>{formatClockDate(currentDateTime)}</div>
-        <strong>{formatClockTime(currentDateTime)}</strong>
-      </div>
 
       <main className="mv-main">
         <div className="mv-container">
@@ -553,7 +541,7 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
                 </div>
                 <p className="pd-help">Revisá los datos y enviá el pedido directamente al restaurante.</p>
                 <button type="button" className="pd-btn pd-btn-full" onClick={() => setCheckoutAbierto(true)}>
-                  {datosEntrega.tipoPedido === 'Local' ? 'Mi Pedido' : 'Enviar pedido'}
+                  {datosEntrega.tipoPedido === 'Domicilio' ? 'Enviar pedido' : 'Mi Pedido'}
                 </button>
               </>
             )}
@@ -568,12 +556,16 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
             <button type="button" className="pd-close" onClick={() => setCheckoutAbierto(false)} aria-label="Cerrar datos del pedido">
               <FaTimes />
             </button>
-            <span className="pd-kicker">{datosEntrega.tipoPedido === 'Local' ? 'Mi Pedido' : 'Enviar pedido'}</span>
+            <span className="pd-kicker">{datosEntrega.tipoPedido === 'Domicilio' ? 'Enviar pedido' : 'Mi Pedido'}</span>
             <h2 id="checkout-dialog-title">
-              {datosEntrega.tipoPedido === 'Local' ? 'Pedido en Local' : '¿Dónde lo recibís?'}
+              {datosEntrega.tipoPedido === 'Local'
+                ? 'Pedido en local'
+                : datosEntrega.tipoPedido === 'Para llevar'
+                  ? 'Retiro en el local'
+                  : '¿Dónde lo recibís?'}
             </h2>
             <div className="pd-delivery">
-              {['Local', 'Domicilio'].map((tipo) => (
+              {['Local', 'Para llevar', 'Domicilio'].map((tipo) => (
                 <button
                   type="button"
                   key={tipo}
@@ -586,9 +578,11 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
               ))}
             </div>
             <label className="pd-label">Nombre<input className="pd-field" required value={datosEntrega.nombre} onChange={(event) => setDatosEntrega({ ...datosEntrega, nombre: event.target.value })} /></label>
+            {datosEntrega.tipoPedido !== 'Local' && (
+              <label className="pd-label">Teléfono / WhatsApp<input className="pd-field" required value={datosEntrega.telefono} onChange={(event) => setDatosEntrega({ ...datosEntrega, telefono: event.target.value })} /></label>
+            )}
             {datosEntrega.tipoPedido === 'Domicilio' && (
               <>
-                <label className="pd-label">Teléfono / WhatsApp<input className="pd-field" required value={datosEntrega.telefono} onChange={(event) => setDatosEntrega({ ...datosEntrega, telefono: event.target.value })} /></label>
                 <label className="pd-label">Dirección<input className="pd-field" required value={datosEntrega.direccion} onChange={(event) => setDatosEntrega({ ...datosEntrega, direccion: event.target.value })} /></label>
                 <label className="pd-label">Referencia<input className="pd-field" value={datosEntrega.referencia} onChange={(event) => setDatosEntrega({ ...datosEntrega, referencia: event.target.value })} /></label>
               </>

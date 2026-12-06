@@ -362,7 +362,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
           <div class="separador"></div>
           <div class="datos">
             <p><strong>Pedido:</strong> ${escapeHtml(pedidoActual.numeroPedido || pedidoActual._id)}</p>
-            <p><strong>${pedidoActual.tipoPedido === 'Domicilio' ? 'Servicio' : 'Mesa'}:</strong> ${escapeHtml(pedidoActual.tipoPedido === 'Domicilio' ? 'Domicilio' : pedidoActual.numeroMesa || 'S/N')}</p>
+            <p><strong>${pedidoActual.tipoPedido === 'Local' ? 'Mesa' : 'Servicio'}:</strong> ${escapeHtml(pedidoActual.tipoPedido === 'Domicilio' ? 'Domicilio' : pedidoActual.tipoPedido === 'Para llevar' ? 'Para llevar' : pedidoActual.numeroMesa || 'S/N')}</p>
             <p><strong>Mozo:</strong> ${escapeHtml(pedidoActual.nombreMozo || pedidoActual.mozo?.nombre || 'Sin mozo')}</p>
             <p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p>
           </div>
@@ -519,7 +519,11 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
             ←
           </button>
           <div className="detalle-header-titulo">
-            <h2>{pedidoActual.tipoPedido === 'Domicilio' ? 'Domicilio' : `Mesa ${pedidoActual.numeroMesa || 'S/N'}`}</h2>
+            <h2>{pedidoActual.tipoPedido === 'Domicilio'
+              ? 'Domicilio'
+              : pedidoActual.tipoPedido === 'Para llevar'
+                ? 'Para llevar'
+                : `Mesa ${pedidoActual.numeroMesa || 'S/N'}`}</h2>
             <div className="detalle-header-meta">
               <span className={`detalle-badge estado-${String(pedidoActual.estado || '').toLowerCase().replace(/\s+/g, '-')}`}>
                 {pedidoActual.estado || 'Pendiente'}
@@ -642,7 +646,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
           <div className="detalle-footer">
             {pedidoActual.estado !== 'Entregado' && (
               <>
-                {pedidoActual.estado === 'Listo' && (
+                {pedidoActual.estado === 'Listo' && pedidoActual.tipoPedido === 'Local' && (
                   <button className="footer-btn" onClick={marcarComoEntregado} disabled={isReadOnly || loading}>
                     <span className="btn-icon">✓</span>
                     <span>Entregar pedido</span>

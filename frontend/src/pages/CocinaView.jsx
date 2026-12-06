@@ -18,7 +18,7 @@ import './CocinaView.css';
  */
 const CocinaView = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const vistaInicial = ['preparacion', 'pendientes', 'listos', 'entregados', 'pagados'].includes(searchParams.get('vista'))
+  const vistaInicial = ['preparacion', 'pendientes', 'listos', 'entregados'].includes(searchParams.get('vista'))
     ? searchParams.get('vista')
     : 'pendientes';
   const [vistaActiva, setVistaActiva] = useState(vistaInicial);
@@ -41,9 +41,15 @@ const CocinaView = () => {
   });
 
   useEffect(() => {
-    const vista = ['preparacion', 'pendientes', 'listos', 'entregados', 'pagados'].includes(searchParams.get('vista'))
-      ? searchParams.get('vista')
+    const vistaSolicitada = searchParams.get('vista');
+    const vista = ['preparacion', 'pendientes', 'listos', 'entregados'].includes(vistaSolicitada)
+      ? vistaSolicitada
       : 'pendientes';
+
+    if (vistaSolicitada === 'pagados') {
+      setSearchParams({ vista: 'pendientes' }, { replace: true });
+    }
+
     setVistaActiva(vista);
     setFiltroEstado(
       vista === 'pendientes'
@@ -54,9 +60,7 @@ const CocinaView = () => {
             ? 'Listo'
             : vista === 'entregados'
               ? 'Entregado'
-              : vista === 'pagados'
-                ? 'Cobrado'
-                : null
+              : null
     );
   }, [searchParams, setFiltroEstado]);
 
@@ -98,9 +102,6 @@ const CocinaView = () => {
       case 'entregados':
         setFiltroEstado('Entregado');
         break;
-      case 'pagados':
-        setFiltroEstado('Cobrado');
-        break;
       default:
         setFiltroEstado(null);
     }
@@ -131,8 +132,6 @@ const CocinaView = () => {
         return pedidos.filter(p => p.estado === 'Listo');
       case 'entregados':
         return pedidos.filter(p => p.estado === 'Entregado');
-      case 'pagados':
-        return pedidos.filter(p => p.estado === 'Cobrado');
       default:
         return [];
     }
@@ -176,10 +175,6 @@ const CocinaView = () => {
             <span className="stat-label">Entregados</span>
             <span className="stat-value total">{estadisticas.entregados || 0}</span>
           </div>
-          <div className="stat-item">
-            <span className="stat-label">Pagados</span>
-            <span className="stat-value total">{estadisticas.pagados || 0}</span>
-          </div>
         </div>
       )}
 
@@ -205,12 +200,6 @@ const CocinaView = () => {
           onClick={() => cambiarVista('entregados')}
         >
           Entregados
-        </button>
-        <button
-          className={`tab-btn ${vistaActiva === 'pagados' ? 'active' : ''}`}
-          onClick={() => cambiarVista('pagados')}
-        >
-          Pagados
         </button>
       </div>
 

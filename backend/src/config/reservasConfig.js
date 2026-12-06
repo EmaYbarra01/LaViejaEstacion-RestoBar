@@ -27,7 +27,7 @@ export const CONFIGURACION_RESERVAS = {
   comensalesMinimo: 1,
   
   // Cantidad máxima de comensales por reserva
-  comensalesMaximo: 10,
+  comensalesMaximo: 8,
   
   // Intervalo de tiempo entre reservas (en minutos)
   intervaloReservas: 30

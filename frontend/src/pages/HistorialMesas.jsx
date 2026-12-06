@@ -170,7 +170,11 @@ const HistorialMesas = () => {
                     <div key={pedido._id} className="historial-item">
                       <div className="historial-item-main">
                         <strong>{pedido.numeroPedido}</strong>
-                        <span>{pedido.tipoPedido === 'Domicilio' ? 'Domicilio' : 'Mesa ' + (pedido.numeroMesa || 'N/A')}</span>
+                        <span>{pedido.tipoPedido === 'Domicilio'
+                          ? 'Domicilio'
+                          : pedido.tipoPedido === 'Para llevar'
+                            ? 'Para llevar'
+                            : 'Mesa ' + (pedido.numeroMesa || 'N/A')}</span>
                       </div>
                       <div className="historial-item-side">
                         <span className={'badge badge-' + pedido.estado.toLowerCase().replace(' ', '-')}>

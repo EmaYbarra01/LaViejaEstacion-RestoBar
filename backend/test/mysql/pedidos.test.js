@@ -30,7 +30,7 @@ test('no se pueden modificar pedidos guardados de mesa ni de domicilio',async()=
    query:async()=>[],
    execute:async(sql)=>{
     if(sql.includes('FROM usuarios'))return [[{id:3,rol:'Mozo'}]];
-    if(sql==='SELECT mesa_id FROM pedidos WHERE id=?')return [[{mesa_id:mesaId}]];
+    if(sql.includes('LEFT JOIN pedidos_publicos'))return [[{mesa_id:mesaId,tipo_pedido:null}]];
     if(sql.startsWith('SELECT id FROM mesas'))return [[{id:mesaId}]];
     if(sql==='SELECT * FROM pedidos WHERE id=? FOR UPDATE')return [[{id:42,mesa_id:mesaId,estado:'Pendiente',mozo_id:3}]];
     throw new Error(`Consulta inesperada: ${sql}`);
@@ -46,6 +46,33 @@ test('no se pueden modificar pedidos guardados de mesa ni de domicilio',async()=
    error=>error.status===409 && /no se pueden modificar/i.test(error.message)
   );
  }
+});
+test('la entrega se autoriza según la modalidad del pedido',async()=>{
+ const createLockedService=(rol,mesaId,tipoPedido)=>{
+ const calls=[];
+ const connection={
+  query:async()=>[],
+  execute:async(sql)=>{
+   calls.push(sql);
+   if(sql.includes('FROM usuarios'))return [[{id:rol==='Cajero'?4:3,rol}]];
+   if(sql.includes('LEFT JOIN pedidos_publicos'))return [[{mesa_id:mesaId,tipo_pedido:tipoPedido}]];
+   if(sql.startsWith('SELECT id FROM mesas'))return [[{id:mesaId}]];
+   if(sql==='SELECT * FROM pedidos WHERE id=? FOR UPDATE')return [[{id:42,mesa_id:mesaId,estado:'Listo',mozo_id:3}]];
+   if(sql.startsWith('UPDATE pedidos SET estado=')||sql.startsWith('INSERT INTO historial_estados_pedido'))return [{affectedRows:1}];
+   throw new Error(`Consulta inesperada: ${sql}`);
+  },
+  beginTransaction:async()=>{},commit:async()=>{},rollback:async()=>{},release:()=>{}
+ };
+ return {service:pedidoService({getConnection:async()=>connection}),calls};
+ };
+ const mesaCashier=createLockedService('Cajero',1,null);
+ await assert.rejects(mesaCashier.service.cambiarEstado({id:42,usuario:4,estado:'Entregado'}),error=>error.status===403);
+ assert.ok(!mesaCashier.calls.some(sql=>sql.startsWith('UPDATE pedidos SET estado=')));
+ const externalWaiter=createLockedService('Mozo',null,'Domicilio');
+ await assert.rejects(externalWaiter.service.cambiarEstado({id:42,usuario:3,estado:'Entregado'}),error=>error.status===403);
+ const externalCashier=createLockedService('Cajero',null,'Para llevar');
+ await externalCashier.service.cambiarEstado({id:42,usuario:4,estado:'Entregado'});
+ assert.ok(externalCashier.calls.some(sql=>sql.startsWith('UPDATE pedidos SET estado=')));
 });
 scenario('flujo SQL completo: crear, cocina, entregar y cobrar con descuento y vuelto',async()=>{
  const [[before]]=await db.query('SELECT stock FROM productos WHERE id=2');

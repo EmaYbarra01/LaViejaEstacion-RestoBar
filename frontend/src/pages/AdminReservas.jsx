@@ -679,7 +679,6 @@ const AdminReservas = () => {
                   type="email"
                   value={reservaEditar.email}
                   onChange={(e) => setReservaEditar({...reservaEditar, email: e.target.value})}
-                  required
                 />
               </div>
 

@@ -1,22 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { FaMoon, FaSun } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import './HomePage.css';
-import { formatClockDate, formatClockTime } from '../utils/clockFormat';
 import { AccessibilityTrigger } from '../components/AccessibilityWidget';
 
 const HomePage = ({ isNightMode, onToggleNightMode }) => {
     const navigate = useNavigate();
-    const [currentDateTime, setCurrentDateTime] = useState(new Date());
-
-    useEffect(() => {
-        const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
-        return () => clearInterval(timer);
-    }, []);
-
-    const formatDate = formatClockDate;
-    const formatTime = formatClockTime;
-
     return (
         <div className="home-container">
             <div className="home-background" />
@@ -31,16 +20,12 @@ const HomePage = ({ isNightMode, onToggleNightMode }) => {
                 ENTRAR
             </button>
 
-            <div className="home-datetime" aria-label={`Fecha ${formatDate(currentDateTime)}, hora ${formatTime(currentDateTime)}`}>
-                <div>{formatClockDate(currentDateTime)}</div>
-                <strong>{formatClockTime(currentDateTime)}</strong>
-            </div>
-
             <main
                 className="home-content"
             >
                 <img className="home-logo" src="/logo.svg" alt="La Vieja Estación" />
                 <h1 className="home-title">La Vieja Estación</h1>
+                <p className="home-subtitle">Resto - Bar</p>
                 <p className="home-tagline">
                     “Porque alrededor de una buena mesa siempre hay algo para celebrar,
                     una historia para contar y un motivo para quedarse un rato más”

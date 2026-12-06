@@ -4,7 +4,7 @@
 .mv-nav-toggle,
 .mv-nav-backdrop { display: none; }
 
-.ps-main { position: relative; z-index: 1; padding: 200px 20px 40px; }
+.ps-main { position: relative; z-index: 1; padding: 145px 20px 40px; }
 .ps-container { max-width: 1200px; margin: 0 auto; }
 .ps-head { margin-bottom: 38px; text-align: center; }
 .ps-head h1 { margin: 0 0 12px; color: var(--mv-title); font: 600 clamp(2.6rem, 5vw, 4.4rem) "Cormorant Garamond", Georgia, serif; letter-spacing: 7px; text-transform: uppercase; }
@@ -34,7 +34,7 @@
 
 @media (max-width: 768px) {
   .ps-main {
-    padding: calc(158px + env(safe-area-inset-top)) 14px 28px;
+    padding: calc(125px + env(safe-area-inset-top)) 14px 28px;
   }
 
   .mv-brand,
@@ -106,7 +106,7 @@
   .mv-nav-toggle {
     position: absolute;
     z-index: 24;
-    top: 104px;
+    top: 82px;
     right: 12px;
     display: grid;
     width: 48px;
@@ -194,7 +194,7 @@
   }
 
   .ps-main {
-    padding-top: calc(154px + env(safe-area-inset-top));
+    padding-top: calc(120px + env(safe-area-inset-top));
   }
 
   .ps-panel {

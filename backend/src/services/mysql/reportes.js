@@ -196,8 +196,8 @@ async function tiemposCocina(db, query = {}) {
     GROUP BY d.producto_id,d.nombre_historico ORDER BY d.nombre_historico`, args);
   return rows;
 }
-async function metricas(db,now) {
-  const dia=diaArgentino(now), inicio=new Date(`${dia}T00:00:00-03:00`),fin=new Date(inicio.getTime()+86400000);
+async function metricas(db,now,dia=diaArgentino(now)) {
+  const inicio=new Date(`${dia}T00:00:00-03:00`),fin=new Date(inicio.getTime()+86400000);
   const [[m]]=await db.execute(`SELECT
     (SELECT COUNT(*) FROM pedidos WHERE fecha_creacion>=? AND fecha_creacion<?) pedidosHoy,
     (SELECT COALESCE(SUM(pg.monto_aplicado),0) FROM pagos_pedido pg JOIN pedidos p ON p.id=pg.pedido_id WHERE p.estado='Cobrado' AND pg.fecha_pago>=? AND pg.fecha_pago<?) ventasHoy,
@@ -213,10 +213,68 @@ export function reportesService(pool) {
   const leer=(usuario,fn)=>transaction(pool,async db=>{await actor(db,usuario,ROLES);return fn(db);});
   const resumenDia=async(db,query,now)=>{
     const dia=query.fecha?validarFecha(query.fecha):diaArgentino(now),filtro={fechaInicio:dia,fechaFin:dia};
-    const pedidos=await ventas(db,filtro),r=resumenVentas(pedidos),m=await metricas(db,now);
+    const pedidos=await ventas(db,filtro),r=resumenVentas(pedidos),m=await metricas(db,now,dia);
+    const inicioDia=new Date(`${dia}T00:00:00-03:00`);
+    const inicioMes=`${dia.slice(0,7)}-01`;
+    const inicioTreintaDias=diaArgentino(new Date(inicioDia.getTime()-29*86400000));
+    const ventasMes=await ventas(db,{fechaInicio:inicioMes,fechaFin:dia});
+    const ventasTreintaDias=await ventas(db,{fechaInicio:inicioTreintaDias,fechaFin:dia});
+    const tipos=new Map();
+    if(pedidos.length) {
+      const ids=pedidos.map(p=>p.id);
+      const [filas]=await db.execute(`SELECT p.id,COALESCE(pub.tipo_pedido,'Local') tipoPedido
+        FROM pedidos p LEFT JOIN pedidos_publicos pub ON pub.pedido_id=p.id
+        WHERE p.id IN (${ids.map(()=>'?').join(',')})`,ids);
+      const tipoPorPedido=new Map(filas.map(f=>[f.id,f.tipoPedido]));
+      for(const pedido of pedidos) {
+        const tipoPedido=tipoPorPedido.get(pedido.id);
+        const tipo=tipoPedido==='Domicilio'?'Delivery':tipoPedido==='Para llevar'?'Para llevar':'Mesa';
+        const grupo=tipos.get(tipo)||{tipo,cantidad:0,total:0};
+        grupo.cantidad++;
+        grupo.total=dinero(centavos(grupo.total)+centavos(pedido.total));
+        tipos.set(tipo,grupo);
+      }
+    }
+    const [[operacion]] = await db.execute(`SELECT
+      (SELECT COUNT(*) FROM mesas) mesasTotales,
+      (SELECT COUNT(*) FROM mesas WHERE estado='Ocupada') mesasOcupadas,
+      (SELECT COALESCE(SUM(p.total),0) FROM pedidos p
+        WHERE p.activo=TRUE AND p.estado NOT IN ('Cobrado','Cancelado') AND p.mesa_id IS NOT NULL) importeMesasAbiertas,
+      (SELECT COUNT(*) FROM pedidos p LEFT JOIN pedidos_publicos pub ON pub.pedido_id=p.id
+        WHERE p.activo=TRUE AND p.estado NOT IN ('Cobrado','Cancelado') AND pub.tipo_pedido='Domicilio') deliveryEnCurso,
+      (SELECT COUNT(*) FROM pedidos p
+        WHERE p.activo=TRUE AND p.estado NOT IN ('Cobrado','Cancelado') AND p.mesa_id IS NOT NULL) mesasEnCurso`);
+    const [cierresAbiertos]=await db.execute(`SELECT c.id,c.turno,c.efectivo_esperado efectivoEnCaja,
+      u.nombre,u.apellido,
+      COALESCE(SUM(IF(pg.metodo_pago='Efectivo',pg.monto_aplicado,0)),0) efectivo,
+      COALESCE(SUM(IF(pg.metodo_pago='Transferencia',pg.monto_aplicado,0)),0) transferencia
+      FROM cierres_caja c JOIN usuarios u ON u.id=c.realizado_por_id
+      LEFT JOIN cierre_pagos cp ON cp.cierre_id=c.id
+      LEFT JOIN pagos_pedido pg ON pg.id=cp.pago_id
+      WHERE c.estado='Abierto' GROUP BY c.id,u.id ORDER BY c.id DESC LIMIT 1`);
+    const cajaActiva=cierresAbiertos[0]?{
+      turno:cierresAbiertos[0].turno,
+      responsable:[cierresAbiertos[0].nombre,cierresAbiertos[0].apellido].filter(Boolean).join(' '),
+      efectivoEnCaja:Number(cierresAbiertos[0].efectivoEnCaja),
+      ventasPorMetodo:{Efectivo:Number(cierresAbiertos[0].efectivo),Transferencia:Number(cierresAbiertos[0].transferencia)}
+    }:null;
+    const resumenMes=resumenVentas(ventasMes);
+    const productosMasVendidos=agruparProductos(ventasTreintaDias).slice(0,7).map(producto=>({
+      id:producto._id,nombre:producto.nombreProducto,cantidad:producto.cantidadVendida,total:producto.ingresoTotal
+    }));
+    const ventasPorMozo=agruparVentas(pedidos,'mozo').map(grupo=>({
+      id:grupo._id,
+      nombre:grupo.mozo?.nombre?`${grupo.mozo.nombre} ${grupo.mozo.apellido||''}`.trim():'Pedido público',
+      cantidad:grupo.cantidadPedidos,total:grupo.totalVentas
+    }));
     return {fecha:dia,ventasDelDia:{cantidad:r.cantidadPedidos,total:r.total,promedio:r.cantidadPedidos?r.total/r.cantidadPedidos:0},
-      resumenVentas:r,pedidosActivos:m.pedidosActivos,productosStockBajo:m.productosStockBajo,
-      comprasDelDia:(await compras(db,filtro)).resumen,cierresDelDia:(await cierres(db,filtro)).resumen};
+      resumenVentas:r,ventasPorMetodoPago:porMetodo(pedidos),ventasPorTipoPedido:[...tipos.values()],ventasPorMozo,
+      ventasDelMes:{cantidad:resumenMes.cantidadPedidos,total:resumenMes.total},
+      productosMasVendidos,mesas:{totales:Number(operacion.mesasTotales),ocupadas:Number(operacion.mesasOcupadas),
+        enCurso:Number(operacion.mesasEnCurso),importeAbierto:Number(operacion.importeMesasAbiertas)},
+      deliveryEnCurso:Number(operacion.deliveryEnCurso),cajaActiva,
+      pedidosActivos:m.pedidosActivos,productosStockBajo:m.productosStockBajo,
+      metricas:m,comprasDelDia:(await compras(db,filtro)).resumen,cierresDelDia:(await cierres(db,filtro)).resumen};
   };
   return {
     ventas:(usuario,query)=>leer(usuario,async db=>{const pedidos=await ventas(db,query);return {pedidos,resumen:resumenVentas(pedidos)};}),

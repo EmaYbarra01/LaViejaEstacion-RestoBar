@@ -83,7 +83,7 @@
 .pd-qty { display: inline-flex; align-items: center; gap: 16px; }
 .pd-qty button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0 !important; border-radius: 50%; background: var(--mv-wine) !important; color: var(--mv-cream) !important; cursor: pointer; box-shadow: none !important; }
 .pd-qty output { min-width: 30px; text-align: center; font-size: 1.3rem; font-weight: 700; }
-.pd-delivery { display: flex; gap: 10px; margin: 16px 0 4px; }
+.pd-delivery { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
 .pd-delivery button { flex: 1; min-height: 42px; border: 1px solid var(--mv-line) !important; border-radius: 22px; background: var(--mv-card-soft) !important; color: var(--mv-text) !important; font: 600 .85rem Montserrat, sans-serif; cursor: pointer; box-shadow: none !important; }
 .pd-delivery button.active { border-color: transparent !important; background: var(--mv-wine) !important; color: var(--mv-cream) !important; }
 

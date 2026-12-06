@@ -30,7 +30,7 @@ export const actualizarReserva = manejar(async (req, res) => {
 });
 const cambiar = (estado, mensaje) => manejar(async (req, res) => {
   const reserva = await service.cambiarEstado(req.params.id, estado);
-  if (estado === 'Cancelada') notificar(enviarEmailCancelacion, reserva);
+  if (estado === 'Cancelada' && reserva.email) notificar(enviarEmailCancelacion, reserva);
   res.json({ success: true, mensaje, reserva });
 });
 export const cancelarReserva = cambiar('Cancelada', 'Reserva cancelada exitosamente');
@@ -63,7 +63,7 @@ const pagina = (titulo, contenido) => `<!doctype html><html lang="es"><head><met
 const conToken = estado => async (req, res) => {
   try {
     const { reserva, modificada } = await service.porToken(req.params.token, estado);
-    if (estado === 'Cancelada' && modificada) notificar(enviarEmailCancelacion, reserva);
+    if (estado === 'Cancelada' && modificada && reserva.email) notificar(enviarEmailCancelacion, reserva);
     const titulo = estado === 'Confirmada' ? 'Reserva confirmada' : 'Reserva cancelada';
     res.type('html').send(pagina(titulo, `<dl><dt>Cliente</dt><dd>${escapar(reserva.cliente)}</dd><dt>Fecha y hora</dt><dd>${escapar(reserva.fecha)} ${escapar(reserva.hora)}</dd><dt>Comensales</dt><dd>${reserva.comensales}</dd><dt>Mesa</dt><dd>${reserva.numeroMesa ?? 'Pendiente de asignación'}</dd></dl>`));
   } catch (error) {

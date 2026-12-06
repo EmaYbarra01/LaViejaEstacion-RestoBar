@@ -23,6 +23,7 @@ const Caja = () => {
   const refreshTimer = useRef(null);
   const [pedidosPendientes, setPedidosPendientes] = useState([]);
   const [pedidoSeleccionado, setPedidoSeleccionado] = useState(null);
+  const [pedidoEntregandoId, setPedidoEntregandoId] = useState(null);
   const [metodoPago, setMetodoPago] = useState('Efectivo');
   const [montoPagado, setMontoPagado] = useState('');
   const [loading, setLoading] = useState(false);
@@ -111,6 +112,9 @@ const Caja = () => {
       });
 
       setPedidosPendientes(response.data);
+      setPedidoSeleccionado((actual) => actual
+        ? response.data.find((pedido) => pedido._id === actual._id) || actual
+        : actual);
       setError(null);
     } catch (err) {
       console.error('Error al cargar pedidos:', err);
@@ -157,6 +161,45 @@ const Caja = () => {
     setError(null);
   };
 
+  const confirmarEntregaExterna = async () => {
+    if (!pedidoSeleccionado || pedidoSeleccionado.tipoPedido === 'Local') return;
+    if (pedidoSeleccionado.estado !== 'Listo') {
+      setError('El pedido debe estar listo antes de confirmar el retiro o despacho.');
+      return;
+    }
+
+    try {
+      setPedidoEntregandoId(pedidoSeleccionado._id);
+      setError(null);
+      const token = localStorage.getItem('token');
+      const observacion = pedidoSeleccionado.tipoPedido === 'Domicilio'
+        ? 'Pedido despachado por Caja'
+        : 'Retiro confirmado por Caja';
+      await axios.patch(
+        `${API_URL}/pedidos/${pedidoSeleccionado._id}/estado`,
+        { estado: 'Entregado', observacion },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setPedidoSeleccionado((actual) => actual
+        ? { ...actual, estado: 'Entregado' }
+        : actual);
+      await cargarPedidosPendientes();
+      await Swal.fire({
+        title: 'Entrega confirmada',
+        text: 'El pedido ya puede cobrarse.',
+        icon: 'success',
+        confirmButtonColor: '#642f3a'
+      });
+    } catch (requestError) {
+      console.error('Error al confirmar la entrega del pedido externo:', requestError);
+      const errorMsg = requestError.response?.data?.mensaje || 'No se pudo confirmar la entrega del pedido.';
+      setError(errorMsg);
+      Swal.fire({ title: 'Error', text: errorMsg, icon: 'error', confirmButtonText: 'Aceptar' });
+    } finally {
+      setPedidoEntregandoId(null);
+    }
+  };
+
   const calcularTotal = () => {
     if (!pedidoSeleccionado) return 0;
     
@@ -182,6 +225,12 @@ const Caja = () => {
   const handleCobrar = async () => {
     if (!pedidoSeleccionado) {
       setError('Selecciona un pedido para cobrar');
+      return;
+    }
+    if (pedidoSeleccionado.estado !== 'Entregado') {
+      setError(pedidoSeleccionado.tipoPedido === 'Local'
+        ? 'El mozo debe marcar el pedido como entregado antes de cobrarlo.'
+        : 'Confirma el retiro o despacho del pedido antes de cobrarlo.');
       return;
     }
 
@@ -305,6 +354,14 @@ const Caja = () => {
     pedido.tipoPedido === 'Local'
       && String(pedido.numeroMesa ?? pedido.mesa?.numero ?? '') === String(mesa.numero)
   );
+  const obtenerZonaMesa = (mesa) => {
+    const ubicacion = String(mesa.ubicacion || '').trim();
+    const ubicacionNormalizada = ubicacion.toLocaleLowerCase('es-AR');
+    if (ubicacionNormalizada.includes('patio')) return 'Patio Exterior';
+    if (ubicacionNormalizada.includes('vereda')) return 'Vereda';
+    if (ubicacionNormalizada.includes('sal')) return 'Salón';
+    return ubicacion || 'Salón';
+  };
   const mesasFiltradas = mesas.filter((mesa) => {
     if (!terminoBusqueda) return true;
     const numeroMesa = normalizarBusqueda(mesa.numero);
@@ -318,12 +375,7 @@ const Caja = () => {
     ].some((valor) => normalizarBusqueda(valor).includes(terminoBusqueda)));
     return coincideMesa || coincidePedido;
   });
-  const zonasMesas = [...new Set(mesasFiltradas.map((mesa) => {
-    const ubicacion = String(mesa.ubicacion || '').toLowerCase();
-    if (ubicacion.includes('vereda')) return 'Vereda';
-    if (ubicacion.includes('sal')) return 'Salón';
-    return mesa.ubicacion || 'Salón';
-  }))];
+  const zonasMesas = [...new Set(mesasFiltradas.map(obtenerZonaMesa))];
   const mostrarEdad = (fecha) => {
     if (!fecha) return '—';
     const minutos = Math.max(0, Math.floor((horaActual.getTime() - new Date(fecha).getTime()) / 60000));
@@ -445,7 +497,7 @@ const Caja = () => {
       <header className="caja-dashboard-header">
         <div className="caja-heading">
           <div>
-            <h1>Salón</h1>
+            <h1>Mesas del local</h1>
             <p>Gestión de mesas y cobros</p>
           </div>
           <div className="caja-live-summary">
@@ -491,11 +543,7 @@ const Caja = () => {
       <div className="caja-dashboard">
         <main className="caja-dashboard-main">
           {zonasMesas.map((zona) => {
-            const mesasZona = mesasFiltradas.filter((mesa) => {
-              const ubicacion = String(mesa.ubicacion || '').toLowerCase();
-              const grupo = ubicacion.includes('vereda') ? 'Vereda' : ubicacion.includes('sal') ? 'Salón' : mesa.ubicacion || 'Salón';
-              return grupo === zona;
-            });
+            const mesasZona = mesasFiltradas.filter((mesa) => obtenerZonaMesa(mesa) === zona);
             return (
               <section className="caja-zone" key={zona}>
                 <h2>{zona}</h2>
@@ -537,7 +585,7 @@ const Caja = () => {
           })}
           {mesasFiltradas.length === 0 && (
             <section className="caja-zone caja-empty-zone">
-              <h2>Salón</h2>
+              <h2>Mesas</h2>
               <p>{loading ? 'Cargando mesas...' : mesas.length ? 'No se encontraron mesas para esa búsqueda.' : 'No hay mesas registradas para mostrar.'}</p>
             </section>
           )}
@@ -546,7 +594,7 @@ const Caja = () => {
             <div className="caja-section-heading">
               <div>
                 <h2>Para llevar y delivery</h2>
-                <p>Pedidos externos pendientes de cobro</p>
+                <p>Confirma el retiro o despacho antes de cobrar</p>
               </div>
               <span className="caja-count-pill">{pedidosExternos.length}</span>
             </div>
@@ -708,8 +756,8 @@ const Caja = () => {
                     <strong>{pedidoSeleccionado.numeroPedido}</strong>
                   </div>
                   <div className="info-row">
-                    <span>Mesa:</span>
-                    <strong>{pedidoSeleccionado.tipoPedido === 'Domicilio' ? 'Domicilio' : pedidoSeleccionado.numeroMesa}</strong>
+                    <span>{pedidoSeleccionado.tipoPedido === 'Local' ? 'Mesa:' : 'Modalidad:'}</span>
+                    <strong>{pedidoSeleccionado.tipoPedido === 'Local' ? pedidoSeleccionado.numeroMesa : pedidoSeleccionado.tipoPedido}</strong>
                   </div>
                   <div className="info-row">
                     <span>Mozo:</span>
@@ -771,6 +819,34 @@ const Caja = () => {
                   </div>
                 </div>
 
+                {error && (
+                  <div className="error-message" role="alert">
+                    ⚠️ {error}
+                  </div>
+                )}
+
+                {pedidoSeleccionado.estado !== 'Entregado' ? (
+                  <div className="caja-handoff-required">
+                    <p>{pedidoSeleccionado.tipoPedido === 'Local'
+                      ? 'Esperando que el mozo confirme que sirvió el pedido.'
+                      : 'Confirma que el pedido fue retirado o despachado antes de cobrarlo.'}</p>
+                    {pedidoSeleccionado.tipoPedido !== 'Local' && (
+                      <button
+                        type="button"
+                        className="caja-handoff-action"
+                        onClick={confirmarEntregaExterna}
+                        disabled={pedidoSeleccionado.estado !== 'Listo' || pedidoEntregandoId === pedidoSeleccionado._id}
+                      >
+                        {pedidoEntregandoId === pedidoSeleccionado._id
+                          ? 'Confirmando...'
+                          : pedidoSeleccionado.estado === 'Listo'
+                            ? pedidoSeleccionado.tipoPedido === 'Domicilio' ? 'Confirmar despacho' : 'Confirmar retiro'
+                            : 'Disponible cuando esté listo'}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <>
                 <div className="forma-pago">
                   <h3>Forma de Pago</h3>
                   <div className="metodos-pago">
@@ -818,12 +894,6 @@ const Caja = () => {
                   )}
                 </div>
 
-                {error && (
-                  <div className="error-message">
-                    ⚠️ {error}
-                  </div>
-                )}
-
                 <button
                   className="btn-cobrar"
                   onClick={handleCobrar}
@@ -831,6 +901,8 @@ const Caja = () => {
                 >
                   {loading ? '⏳ Procesando...' : '💰 Cobrar'}
                 </button>
+                  </>
+                )}
               </div>
             </>
           )}

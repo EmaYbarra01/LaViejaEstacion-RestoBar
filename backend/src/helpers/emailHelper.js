@@ -623,10 +623,10 @@ const enviarNotificacionRestobar = async (reserva) => {
                 <span class="label">Cliente:</span>
                 <span class="value">${reserva.cliente}</span>
               </div>
-              <div class="info-row">
+              ${reserva.email ? `<div class="info-row">
                 <span class="label">Email:</span>
                 <span class="value">${reserva.email}</span>
-              </div>
+              </div>` : ''}
               <div class="info-row">
                 <span class="label">Teléfono:</span>
                 <span class="value">${reserva.telefono}</span>

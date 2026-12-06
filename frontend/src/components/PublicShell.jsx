@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FaBars, FaMoon, FaSun, FaTimes, FaArrowUp } from 'react-icons/fa';
-import { formatClockDate, formatClockTime } from '../utils/clockFormat';
 import { getScrollTop, scrollPageTo } from '../utils/pageScroll';
 import '../pages/MenuPage.css';
 import './PublicShell.css';
@@ -13,23 +12,17 @@ const navigation = [
     ['Reservas', '/reservas'],
     ['Servicios', '/servicios'],
     ['Quiénes somos', '/quienes-somos'],
-    ['Equipo de desarrollo', '/equipo-desarrollo'],
-    ['Acceso empleados', '/login']
+    ['Acceso empleados', '/login'],
+    ['Equipo de desarrollo', '/equipo-desarrollo']
 ];
 
 // Estructura común (logo, navegación, reloj, copyright y botones flotantes) de las páginas públicas rediseñadas
 const PublicShell = ({ isNightMode, onToggleNightMode, pageClass = '', mainClass = '', children }) => {
     const { pathname } = useLocation();
-    const [currentDateTime, setCurrentDateTime] = useState(new Date());
     const [showGoTop, setShowGoTop] = useState(false);
     const [goTopBusy, setGoTopBusy] = useState(false);
     const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
     const busyTimer = useRef(null);
-
-    useEffect(() => {
-        const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
-        return () => clearInterval(timer);
-    }, []);
 
     useEffect(() => {
         const onScroll = () => {
@@ -63,7 +56,6 @@ const PublicShell = ({ isNightMode, onToggleNightMode, pageClass = '', mainClass
             <div className="mv-brand">
                 <Link to="/">
                     <img src="/logo.svg" alt="La Vieja Estación" />
-                    <span>Ciudad de Trancas</span>
                 </Link>
             </div>
             {isMobileNavOpen && (
@@ -90,10 +82,6 @@ const PublicShell = ({ isNightMode, onToggleNightMode, pageClass = '', mainClass
                     </Link>
                 ))}
             </nav>
-            <div className="mv-datetime" aria-label="Fecha y hora">
-                <div>{formatClockDate(currentDateTime)}</div>
-                <strong>{formatClockTime(currentDateTime)}</strong>
-            </div>
             <button
                 type="button"
                 className="mv-nav-toggle"
