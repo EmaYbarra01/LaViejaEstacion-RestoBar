@@ -221,6 +221,12 @@ const Mozo = () => {
     }
   };
 
+  const obtenerTipoServicio = (pedido) => {
+    if (pedido.tipoPedido === 'Domicilio') return 'Delivery';
+    if (pedido.tipoPedido === 'Para llevar') return 'Retirada';
+    return 'Local';
+  };
+
   const normalizarBusqueda = (valor) => String(valor ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -444,13 +450,7 @@ const Mozo = () => {
               {/* Header de la card */}
               <div className="card-header">
                 <div className="card-tipo">
-                  {pedido.tipoServicio === 'Delivery' ? (
-                    <span>Delivery</span>
-                  ) : pedido.tipoServicio === 'Retirada' ? (
-                    <span>Retirada</span>
-                  ) : (
-                    <span>Local</span>
-                  )}
+                  <span>{obtenerTipoServicio(pedido)}</span>
                 </div>
               </div>
 
@@ -594,7 +594,11 @@ const Mozo = () => {
                 <div key={pedido._id} className="cuenta-pedido-item">
                   <div className="cuenta-pedido-header">
                     <span className="cuenta-mesa">
-                      {pedido.numeroMesa ? `Mesa ${pedido.numeroMesa}` : 'Sin mesa'}
+                      {pedido.tipoPedido === 'Domicilio'
+                        ? 'Domicilio'
+                        : pedido.tipoPedido === 'Para llevar'
+                          ? 'Para llevar'
+                          : pedido.numeroMesa ? `Mesa ${pedido.numeroMesa}` : 'Sin mesa'}
                     </span>
                     <span className={`cuenta-estado ${obtenerColorEstado(pedido.estado)}`}>
                       {pedido.estado}

@@ -161,9 +161,12 @@ const Caja = () => {
     setError(null);
   };
 
+  const puedeConfirmarEntrega = (pedido) => pedido.estado === 'Listo'
+    || (pedido.estado === 'Pendiente' && pedido.soloBebidas);
+
   const confirmarEntregaExterna = async () => {
     if (!pedidoSeleccionado || pedidoSeleccionado.tipoPedido === 'Local') return;
-    if (pedidoSeleccionado.estado !== 'Listo') {
+    if (!puedeConfirmarEntrega(pedidoSeleccionado)) {
       setError('El pedido debe estar listo antes de confirmar el retiro o despacho.');
       return;
     }
@@ -835,11 +838,11 @@ const Caja = () => {
                         type="button"
                         className="caja-handoff-action"
                         onClick={confirmarEntregaExterna}
-                        disabled={pedidoSeleccionado.estado !== 'Listo' || pedidoEntregandoId === pedidoSeleccionado._id}
+                        disabled={!puedeConfirmarEntrega(pedidoSeleccionado) || pedidoEntregandoId === pedidoSeleccionado._id}
                       >
                         {pedidoEntregandoId === pedidoSeleccionado._id
                           ? 'Confirmando...'
-                          : pedidoSeleccionado.estado === 'Listo'
+                          : puedeConfirmarEntrega(pedidoSeleccionado)
                             ? pedidoSeleccionado.tipoPedido === 'Domicilio' ? 'Confirmar despacho' : 'Confirmar retiro'
                             : 'Disponible cuando esté listo'}
                       </button>

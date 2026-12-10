@@ -2,7 +2,7 @@ import { enviarNotificacionPedido } from '../helpers/emailHelper.js';
 import { pedidosPublicosService } from '../services/mysql/pedidosPublicos.js';
 import { pool, getMySQLConnection } from '../database/mysql/pool.js';
 import { pedidoService } from '../services/mysql/pedidos.js';
-import { CATEGORIAS_BEBIDAS, filtrarPedidoParaCocina } from '../services/mysql/categorias.js';
+import { CATEGORIAS_BEBIDAS, esPedidoSoloBebidas, filtrarPedidoParaCocina } from '../services/mysql/categorias.js';
 import { requireCondition as ensure, positiveId } from '../database/mysql/transaction.js';
 
 const service = pedidoService(pool);
@@ -110,6 +110,7 @@ export async function consultarPedidos(c, filtros = {}, orden = 'desc') {
       activo:Boolean(p.activo),createdAt:p.created_at,updatedAt:p.updated_at,
       cantidadProductos:productos.reduce((sum,r)=>sum+r.cantidad,0),
       tiempoPreparacionReal:p.fecha_listo?Math.round((p.fecha_listo-p.fecha_creacion)/60000):null,
+      soloBebidas:esPedidoSoloBebidas(productos.map(item=>({categoria:item.producto.categoria}))),
     };
   });
 }
