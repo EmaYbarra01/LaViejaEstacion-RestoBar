@@ -55,7 +55,11 @@ export function pedidosPublicosService(pool) {
         if(v.tipoPedido==='Local') {
           [[mesa]]=await db.execute('SELECT * FROM mesas WHERE numero=? FOR UPDATE',[v.numeroMesa]);
           check(mesa,'La mesa indicada no existe',404);
-          check(mesa.estado!=='Reservada','La mesa indicada está reservada',409);
+          check(mesa.estado==='Libre',
+            mesa.estado==='Reservada'
+              ? 'La mesa está reservada y no está disponible'
+              : 'La mesa está ocupada; elegí otra mesa o pedile al mozo que cargue el pedido',
+            409);
         }
         const cantidades=new Map(),catalogo=new Map();
         for(const p of v.productos)cantidades.set(p.producto,(cantidades.get(p.producto)||0)+p.cantidad);

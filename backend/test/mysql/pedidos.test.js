@@ -47,8 +47,8 @@ test('no se pueden modificar pedidos guardados de mesa ni de domicilio',async()=
   );
  }
 });
-test('la entrega se autoriza según la modalidad del pedido',async()=>{
- const createLockedService=(rol,mesaId,tipoPedido)=>{
+test('la entrega se autoriza según la modalidad y el estado del pedido',async()=>{
+ const createLockedService=(rol,mesaId,tipoPedido,estado='Listo',categorias=['Bebidas'])=>{
  const calls=[];
  const connection={
   query:async()=>[],
@@ -57,7 +57,8 @@ test('la entrega se autoriza según la modalidad del pedido',async()=>{
    if(sql.includes('FROM usuarios'))return [[{id:rol==='Cajero'?4:3,rol}]];
    if(sql.includes('LEFT JOIN pedidos_publicos'))return [[{mesa_id:mesaId,tipo_pedido:tipoPedido}]];
    if(sql.startsWith('SELECT id FROM mesas'))return [[{id:mesaId}]];
-   if(sql==='SELECT * FROM pedidos WHERE id=? FOR UPDATE')return [[{id:42,mesa_id:mesaId,estado:'Listo',mozo_id:3}]];
+   if(sql==='SELECT * FROM pedidos WHERE id=? FOR UPDATE')return [[{id:42,mesa_id:mesaId,estado,mozo_id:3}]];
+   if(sql.includes('FROM detalle_pedido'))return [categorias.map(categoria=>({categoria}))];
    if(sql.startsWith('UPDATE pedidos SET estado=')||sql.startsWith('INSERT INTO historial_estados_pedido'))return [{affectedRows:1}];
    throw new Error(`Consulta inesperada: ${sql}`);
   },
@@ -73,6 +74,12 @@ test('la entrega se autoriza según la modalidad del pedido',async()=>{
  const externalCashier=createLockedService('Cajero',null,'Para llevar');
  await externalCashier.service.cambiarEstado({id:42,usuario:4,estado:'Entregado'});
  assert.ok(externalCashier.calls.some(sql=>sql.startsWith('UPDATE pedidos SET estado=')));
+ const bebidasPendientes=createLockedService('Cajero',null,'Domicilio','Pendiente');
+ await bebidasPendientes.service.cambiarEstado({id:42,usuario:4,estado:'Entregado'});
+ assert.equal(bebidasPendientes.calls.filter(sql=>sql.startsWith('UPDATE pedidos SET estado=')).length,2);
+ const comidaPendiente=createLockedService('Cajero',null,'Domicilio','Pendiente',['Comidas']);
+ await assert.rejects(comidaPendiente.service.cambiarEstado({id:42,usuario:4,estado:'Entregado'}),/debe estar en Listo/);
+ assert.ok(!comidaPendiente.calls.some(sql=>sql.startsWith('UPDATE pedidos SET estado=')));
 });
 scenario('flujo SQL completo: crear, cocina, entregar y cobrar con descuento y vuelto',async()=>{
  const [[before]]=await db.query('SELECT stock FROM productos WHERE id=2');

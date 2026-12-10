@@ -99,8 +99,21 @@ export function pedidoService(pool){
     ensure(rolesPermitidos.includes(user.rol),
      estado==='Entregado'?'El pedido de mesa debe ser entregado por un mozo; los pedidos externos se entregan desde Caja': 'El rol no puede cambiar el estado de preparación',403);
     const previous={'En Preparación':'Pendiente',Listo:'En Preparación',Entregado:'Listo'}[estado];
-    ensure(order.estado===previous,`El pedido debe estar en ${previous}`);
-    if(estado==='Entregado') await c.execute("UPDATE pedidos SET estado='Entregado',fecha_servido=NOW(3) WHERE id=?",[order.id]);
+    let despachoDirectoBebidas=false;
+    if(estado==='Entregado' && order.estado==='Pendiente' && order.tipo_pedido!=='Local'){
+     const [productos]=await c.execute(`SELECT cat.nombre categoria FROM detalle_pedido d
+      JOIN productos p ON p.id=d.producto_id JOIN categorias cat ON cat.id=p.categoria_id
+      WHERE d.pedido_id=?`,[order.id]);
+     despachoDirectoBebidas=esPedidoSoloBebidas(productos);
+    }
+    ensure(order.estado===previous || despachoDirectoBebidas,`El pedido debe estar en ${previous}`);
+    if(estado==='Entregado'){
+     if(despachoDirectoBebidas){
+      await c.execute("UPDATE pedidos SET estado='Listo',estado_cocina='Listo',fecha_listo=COALESCE(fecha_listo,NOW(3)) WHERE id=?",[order.id]);
+      await history(c,order.id,'Listo',user.id,'Pedido solo de bebidas habilitado para despacho desde Caja');
+     }
+     await c.execute("UPDATE pedidos SET estado='Entregado',fecha_servido=NOW(3) WHERE id=?",[order.id]);
+    }
     else await c.execute(`UPDATE pedidos SET estado=?,estado_cocina=?,fecha_listo=IF(?='Listo',NOW(3),fecha_listo) WHERE id=?`,[estado,estado,estado,order.id]);
     await history(c,order.id,estado,user.id,observacion);
     return {id:order.id,estado};

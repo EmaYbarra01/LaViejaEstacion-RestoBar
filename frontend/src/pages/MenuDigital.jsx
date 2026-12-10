@@ -9,6 +9,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
+import Swal from 'sweetalert2';
 import { formatCurrency } from '../utils/currencyFormatter';
 import {
   FaUtensils,
@@ -284,7 +285,15 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
       setPedido([]);
       setCheckoutAbierto(false);
     } catch (error) {
-      window.alert(error.response?.data?.mensaje || 'No se pudo enviar el pedido. Intentá nuevamente.');
+      const mensaje = error.response?.data?.mensaje || 'No se pudo enviar el pedido. Intentá nuevamente.';
+      const errorMesa = error.response?.status === 409 && mensaje.toLocaleLowerCase('es-AR').includes('mesa');
+      await Swal.fire({
+        title: errorMesa ? 'Mesa no disponible' : 'No se pudo enviar el pedido',
+        text: mensaje,
+        icon: errorMesa ? 'warning' : 'error',
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#642f3a'
+      });
     } finally {
       setEnviandoPedido(false);
     }

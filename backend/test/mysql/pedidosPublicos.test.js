@@ -52,6 +52,10 @@ scenario('públicos: pedido local se integra con la mesa y reintentar no duplica
  const [[r]]=await db.execute('SELECT estado FROM mesas WHERE numero=1');assert.equal(r.estado,'Ocupada');
  const [[m]]=await db.execute('SELECT COUNT(*) registros FROM movimientos_stock WHERE pedido_id=?',[primera.id]);assert.equal(m.registros,1);
  await assert.rejects(publicos.crear({...body,productos:[{producto:1,cantidad:3}]}),e=>e.status===409);
+ await assert.rejects(
+  publicos.crear({...body,solicitudId:'otra-solicitud-mesa-ocupada'}),
+  error=>error.status===409 && /mesa está ocupada/i.test(error.message)
+ );
 });
 scenario('públicos: productos repetidos no evaden stock; un fallo revierte pedido y clave',async()=>{
  await assert.rejects(publicos.crear(datos({productos:[{producto:16,cantidad:1},{producto:16,cantidad:1}]})),/Stock insuficiente/);
