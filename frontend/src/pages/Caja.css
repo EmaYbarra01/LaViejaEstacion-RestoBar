@@ -1534,6 +1534,32 @@
   cursor: not-allowed;
 }
 
+.caja-precuenta-button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--app-accent);
+  border-radius: 9px;
+  background: var(--app-accent);
+  color: var(--app-on-wine);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.caja-precuenta-button:hover {
+  background: var(--app-accent-dark);
+  transform: translateY(-1px);
+}
+
+.employee-panel-night .caja-precuenta-button {
+  border-color: #c9a96a;
+  background: #c9a96a;
+  color: #241a14;
+}
+
 .employee-panel-night .caja-handoff-required {
   border-color: rgba(201, 169, 106, 0.3);
   background: #3d3428;

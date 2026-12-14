@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import usePedidosCocina from '../hooks/usePedidosCocina';
 import PedidoCard from '../components/cocina/PedidoCard';
 import { fetchEstadisticasCocina } from '../api/cocinaAPI';
 import './CocinaView.css';
+
+const INTERVALO_ACTUALIZACION_MS = 30000;
 
 /**
  * Vista de Cocina para EncargadoCocina
@@ -23,6 +25,8 @@ const CocinaView = () => {
     : 'pendientes';
   const [vistaActiva, setVistaActiva] = useState(vistaInicial);
   const [estadisticas, setEstadisticas] = useState(null);
+  const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
+  const [errorEstadisticas, setErrorEstadisticas] = useState(null);
   
   // Hook personalizado para manejar pedidos
   const {
@@ -37,7 +41,7 @@ const CocinaView = () => {
   } = usePedidosCocina({
     estadoInicial: null,
     autoRefresh: true,
-    refreshInterval: 30000
+    refreshInterval: INTERVALO_ACTUALIZACION_MS
   });
 
   useEffect(() => {
@@ -64,22 +68,41 @@ const CocinaView = () => {
     );
   }, [searchParams, setFiltroEstado]);
 
-  useEffect(() => {
-    cargarEstadisticas();
-  }, []);
-
   /**
-   * Cargar estadísticas
+   * Mantener actualizados los conteos de todos los estados de cocina
    */
-  const cargarEstadisticas = async () => {
+  const cargarEstadisticas = useCallback(async () => {
     try {
       const data = await fetchEstadisticasCocina();
       if (data.success) {
         setEstadisticas(data.estadisticas);
+        setUltimaActualizacion(new Date());
+        setErrorEstadisticas(null);
+      } else {
+        throw new Error(data.mensaje || 'Error al cargar estadísticas');
       }
     } catch (error) {
       console.error('Error al cargar estadísticas:', error);
+      setErrorEstadisticas(error.message || 'No se pudieron actualizar los conteos');
     }
+  }, []);
+
+  useEffect(() => {
+    cargarEstadisticas();
+    const interval = setInterval(cargarEstadisticas, INTERVALO_ACTUALIZACION_MS);
+    return () => clearInterval(interval);
+  }, [cargarEstadisticas]);
+
+  const iniciarPreparacion = async (pedidoId) => {
+    const pedido = await marcarEnPreparacion(pedidoId);
+    await cargarEstadisticas();
+    return pedido;
+  };
+
+  const finalizarPedido = async (pedidoId) => {
+    const pedido = await marcarListo(pedidoId);
+    await cargarEstadisticas();
+    return pedido;
   };
 
   /**
@@ -233,8 +256,8 @@ const CocinaView = () => {
             <PedidoCard
               key={pedido._id}
               pedido={pedido}
-              onIniciar={marcarEnPreparacion}
-              onFinalizar={marcarListo}
+              onIniciar={iniciarPreparacion}
+              onFinalizar={finalizarPedido}
               actualizando={pedidoActualizando === pedido._id}
             />
           ))}
@@ -243,11 +266,13 @@ const CocinaView = () => {
 
       {/* Indicador de actualización automática */}
       <div className="footer-info">
-        <span className="conexion-status">
-          Actualización automática activa
+        <span className="conexion-status" role={errorEstadisticas ? 'alert' : undefined}>
+          {errorEstadisticas
+            ? `No se pudieron actualizar los conteos; se reintentará automáticamente. ${errorEstadisticas}`
+            : 'Actualización automática activa'}
         </span>
         <span className="ultimo-update">
-          Última actualización: {new Date().toLocaleTimeString()}
+          Última actualización: {ultimaActualizacion?.toLocaleTimeString() || 'Pendiente'}
         </span>
       </div>
     </div>

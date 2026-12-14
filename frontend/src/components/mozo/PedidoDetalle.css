@@ -55,6 +55,16 @@
   background: linear-gradient(180deg, #fffaf1 0%, #ffffff 100%);
 }
 
+@media (min-width: 769px) {
+  .modal-content.pedido-detalle {
+    width: min(90vw, 760px);
+    max-width: 760px;
+    min-height: 0;
+    height: min(88vh, 820px);
+    max-height: 88vh;
+  }
+}
+
 /* Header */
 .detalle-header {
   display: flex;
@@ -80,8 +90,12 @@
   font-size: 1.55rem;
   font-weight: 600;
   margin: 0;
-  color: var(--app-accent);
+  color: var(--app-on-wine);
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.employee-page-content .pedido-detalle .detalle-header h2 {
+  color: var(--app-on-wine) !important;
 }
 
 .detalle-header-meta {
@@ -225,6 +239,7 @@
 /* Lista de productos */
 .productos-lista {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 1rem 1.25rem 1.25rem;

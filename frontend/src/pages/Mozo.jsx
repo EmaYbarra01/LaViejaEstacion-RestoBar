@@ -8,6 +8,7 @@ import SocketNotification from '../components/SocketNotification';
 import useUserStore from '../store/useUserStore';
 import useSocket from '../hooks/useSocket';
 import { formatCurrency } from '../utils/currencyFormatter';
+import { formatClockDateTime } from '../utils/clockFormat';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
@@ -26,7 +27,7 @@ const Mozo = () => {
     ? searchParams.get('vista')
     : 'pedidos';
   const [vistaActiva, setVistaActiva] = useState(vistaInicial);
-  const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroEstado, setFiltroEstado] = useState(null);
   const [busqueda, setBusqueda] = useState('');
   const [error, setError] = useState(null);
   const [notification, setNotification] = useState(null);
@@ -227,6 +228,25 @@ const Mozo = () => {
     return 'Local';
   };
 
+  const obtenerResponsablePedido = (pedido) => {
+    const esPedidoDeCliente = pedido.origen === 'Publico'
+      || Boolean(pedido.cliente)
+      || pedido.nombreMozo === 'Pedido público';
+
+    if (esPedidoDeCliente) {
+      return pedido.cliente?.nombre?.trim() || null;
+    }
+
+    const nombreMozo = pedido.nombreMozo?.trim()
+      || [pedido.mozo?.nombre, pedido.mozo?.apellido].filter(Boolean).join(' ');
+
+    if (!nombreMozo || nombreMozo === 'Sin mozo') {
+      return null;
+    }
+
+    return `Mozo: ${nombreMozo}`;
+  };
+
   const normalizarBusqueda = (valor) => String(valor ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -243,7 +263,7 @@ const Mozo = () => {
       estadoBuscado = 'En Preparación';
     }
     
-    const cumpleFiltroEstado = filtroEstado === 'todos' || pedido.estado === estadoBuscado;
+    const cumpleFiltroEstado = !filtroEstado || filtroEstado === 'todos' || pedido.estado === estadoBuscado;
     const mesaNumero = normalizarBusqueda(pedido.numeroMesa || pedido.mesa?.numero);
     const mozoNombre = normalizarBusqueda([
       pedido.nombreMozo,
@@ -433,7 +453,7 @@ const Mozo = () => {
       <div className="pedidos-grid">
         {pedidosFiltrados.length === 0 ? (
           <div className="no-pedidos">
-            <p>No hay pedidos {filtroEstado !== 'todos' ? `en estado "${filtroEstado}"` : 'disponibles'}</p>
+            <p>No hay pedidos {filtroEstado && filtroEstado !== 'todos' ? `en estado "${filtroEstado}"` : 'disponibles'}</p>
             {!isGerente && (
               <button className="btn-crear-pedido" onClick={handleCrearPedido}>
                 + Crear Nuevo Pedido
@@ -452,6 +472,11 @@ const Mozo = () => {
                 <div className="card-tipo">
                   <span>{obtenerTipoServicio(pedido)}</span>
                 </div>
+                {pedido.tipoPedido === 'Local' && obtenerResponsablePedido(pedido) && (
+                  <span className="card-responsable">
+                    {obtenerResponsablePedido(pedido)}
+                  </span>
+                )}
               </div>
 
               {/* Contenido principal */}
@@ -469,12 +494,7 @@ const Mozo = () => {
                 </div>
                 
                 <div className="card-fecha">
-                  {new Date(pedido.fechaCreacion).toLocaleDateString('es-AR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}
+                  {formatClockDateTime(new Date(pedido.fechaCreacion))}
                 </div>
               </div>
 
