@@ -1,6 +1,7 @@
 import EntregaPedido from '../EntregaPedido';
 import PropTypes from 'prop-types';
 import { formatCurrency } from '../../utils/currencyFormatter';
+import { formatClockDateTime } from '../../utils/clockFormat';
 import './PedidoDetalle.css';
 
 const PedidoDetalleLectura = ({ pedido, onClose }) => (
@@ -18,7 +19,7 @@ const PedidoDetalleLectura = ({ pedido, onClose }) => (
             <span className="detalle-badge">{pedido.estado || 'Pendiente'}</span>
             <span className="detalle-meta-item">👤 {pedido.nombreMozo || pedido.mozo?.nombre || 'Sin mozo'}</span>
             <span className="detalle-meta-item">
-              📅 {pedido.fechaCreacion ? new Date(pedido.fechaCreacion).toLocaleString('es-AR') : 'Sin fecha'}
+              📅 {pedido.fechaCreacion ? formatClockDateTime(new Date(pedido.fechaCreacion)) : 'Sin fecha'}
             </span>
           </div>
         </div>

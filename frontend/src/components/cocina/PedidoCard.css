@@ -226,10 +226,27 @@
   transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.pedido-card button.pedido-accion-iniciar {
+  color: #fff !important;
+  background: #c2410c !important;
+}
+
+.pedido-card button.pedido-accion-finalizar {
+  color: #fff !important;
+  background: #15803d !important;
+}
+
 .pedido-card .pedido-accion:hover:not(:disabled) {
-  background: var(--panel-dark);
   box-shadow: 0 5px 12px rgba(71, 35, 45, 0.16);
   transform: translateY(-1px);
+}
+
+.pedido-card button.pedido-accion-iniciar:hover:not(:disabled) {
+  background: #9a3412 !important;
+}
+
+.pedido-card button.pedido-accion-finalizar:hover:not(:disabled) {
+  background: #166534 !important;
 }
 
 .pedido-card .pedido-accion:disabled {
@@ -286,9 +303,26 @@
   color: #d9c49a !important;
 }
 
-.employee-panel-night .pedido-card .pedido-accion {
-  color: #fffaf1 !important;
-  background: #64303a !important;
+.employee-panel-night .employee-page-content .pedido-card button.pedido-accion-iniciar {
+  color: #fff !important;
+  border-color: #c2410c !important;
+  background: #c2410c !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-card button.pedido-accion-finalizar {
+  color: #fff !important;
+  border-color: #15803d !important;
+  background: #15803d !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-card button.pedido-accion-iniciar:hover:not(:disabled) {
+  border-color: #9a3412 !important;
+  background: #9a3412 !important;
+}
+
+.employee-panel-night .employee-page-content .pedido-card button.pedido-accion-finalizar:hover:not(:disabled) {
+  border-color: #166534 !important;
+  background: #166534 !important;
 }
 
 @media (max-width: 768px) {

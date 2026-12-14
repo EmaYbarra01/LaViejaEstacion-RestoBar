@@ -3,16 +3,10 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import { formatCurrency } from '../../utils/currencyFormatter';
+import { formatClockDateTime } from '../../utils/clockFormat';
 import './PedidoDetalle.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
-
-const escapeHtml = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;')
-  .replace(/'/g, '&#39;');
 
 const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) => {
   const [pedidoActual, setPedidoActual] = useState(pedido);
@@ -297,97 +291,6 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
     }
   };
   
-  const imprimirCuenta = () => {
-    const ventana = window.open('', '_blank', 'width=420,height=700');
-
-    if (!ventana) {
-      Swal.fire({
-        title: 'No se pudo abrir la impresión',
-        text: 'Permití las ventanas emergentes para imprimir la cuenta.',
-        icon: 'warning',
-        confirmButtonText: 'Aceptar'
-      });
-      return;
-    }
-
-    const productosHtml = (pedidoActual.productos || []).map((item) => `
-      <tr>
-        <td>${escapeHtml(item.cantidad)}</td>
-        <td>
-          ${escapeHtml(item.nombre)}
-          ${item.observaciones ? `<small>${escapeHtml(item.observaciones)}</small>` : ''}
-        </td>
-        <td>$${escapeHtml(formatCurrency(item.precioUnitario))}</td>
-        <td>$${escapeHtml(formatCurrency(item.precioUnitario * item.cantidad))}</td>
-      </tr>
-    `).join('');
-    const fecha = pedidoActual.fechaCreacion
-      ? new Date(pedidoActual.fechaCreacion).toLocaleString('es-AR')
-      : new Date().toLocaleString('es-AR');
-
-    ventana.document.open();
-    ventana.document.write(`
-      <!doctype html>
-      <html lang="es">
-        <head>
-          <meta charset="utf-8">
-          <title>Cuenta - Pedido ${escapeHtml(pedidoActual.numeroPedido || pedidoActual._id)}</title>
-          <style>
-            @page { size: 80mm auto; margin: 4mm; }
-            * { box-sizing: border-box; }
-            body { width: 72mm; margin: 0 auto; color: #111; font: 12px Arial, sans-serif; }
-            h1, p { margin: 0; }
-            header, footer { text-align: center; }
-            header { margin-bottom: 12px; }
-            h1 { font-size: 18px; }
-            .subtitulo { margin-top: 3px; }
-            .datos { margin: 10px 0; line-height: 1.5; }
-            .separador { border-top: 1px dashed #555; margin: 10px 0; }
-            table { width: 100%; border-collapse: collapse; font-size: 10px; }
-            th, td { padding: 4px 2px; text-align: left; vertical-align: top; }
-            th { border-bottom: 1px solid #555; }
-            td:first-child, th:first-child { width: 10%; }
-            td:nth-child(3), th:nth-child(3) { text-align: right; }
-            td:last-child, th:last-child { text-align: right; }
-            small { display: block; margin-top: 3px; }
-            .total { display: flex; justify-content: space-between; font-size: 15px; font-weight: bold; }
-            footer { margin-top: 14px; font-size: 10px; }
-          </style>
-        </head>
-        <body>
-          <header>
-            <h1>La Vieja Estación</h1>
-            <p class="subtitulo">Resto-Bar · Cuenta</p>
-          </header>
-          <div class="separador"></div>
-          <div class="datos">
-            <p><strong>Pedido:</strong> ${escapeHtml(pedidoActual.numeroPedido || pedidoActual._id)}</p>
-            <p><strong>${pedidoActual.tipoPedido === 'Local' ? 'Mesa' : 'Servicio'}:</strong> ${escapeHtml(pedidoActual.tipoPedido === 'Domicilio' ? 'Domicilio' : pedidoActual.tipoPedido === 'Para llevar' ? 'Para llevar' : pedidoActual.numeroMesa || 'S/N')}</p>
-            <p><strong>Mozo:</strong> ${escapeHtml(pedidoActual.nombreMozo || pedidoActual.mozo?.nombre || 'Sin mozo')}</p>
-            <p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p>
-          </div>
-          <div class="separador"></div>
-          <table>
-            <thead>
-              <tr><th>Cant.</th><th>Producto</th><th>P. Unit.</th><th>Subtotal</th></tr>
-            </thead>
-            <tbody>${productosHtml}</tbody>
-          </table>
-          <div class="separador"></div>
-          <p class="total"><span>Total</span><span>$${escapeHtml(formatCurrency(pedidoActual.total))}</span></p>
-          <footer>
-            <div class="separador"></div>
-            <p>Pre-cuenta - No representa un pago</p>
-            <p>¡Gracias por su visita!</p>
-          </footer>
-        </body>
-      </html>
-    `);
-    ventana.document.close();
-    ventana.focus();
-    ventana.print();
-  };
-  
   const agregarItem = async () => {
     if (!puedeEditarPedido) return;
 
@@ -531,12 +434,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
               <span className="detalle-meta-item">👤 {pedidoActual.nombreMozo || pedidoActual.mozo?.nombre || 'Sin mozo'}</span>
               <span className="detalle-meta-item">
                 📅 {pedidoActual.fechaCreacion
-                  ? new Date(pedidoActual.fechaCreacion).toLocaleString('es-AR', {
-                      day: '2-digit',
-                      month: '2-digit',
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })
+                  ? formatClockDateTime(new Date(pedidoActual.fechaCreacion))
                   : 'Sin fecha'}
               </span>
             </div>
@@ -662,10 +560,6 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
               </>
             )}
 
-            <button className="footer-btn" onClick={imprimirCuenta}>
-              <span className="btn-icon">🧾</span>
-              <span>Cuenta</span>
-            </button>
           </div>
         )}
 

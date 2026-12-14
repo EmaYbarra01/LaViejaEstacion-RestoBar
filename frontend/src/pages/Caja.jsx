@@ -7,10 +7,19 @@ import useSocket from '../hooks/useSocket';
 import SocketNotification from '../components/SocketNotification';
 import CierreCajaModal from '../components/caja/CierreCajaModal';
 import { formatCurrency } from '../utils/currencyFormatter';
+import { formatClockDateTime } from '../utils/clockFormat';
 import useUserStore from '../store/useUserStore';
 import './Caja.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+})[character]);
 
 /**
  * Módulo de Caja
@@ -304,6 +313,120 @@ const Caja = () => {
 
   const imprimirTicket = () => {
     window.print();
+  };
+
+  const imprimirPreCuenta = () => {
+    if (!pedidoSeleccionado) return;
+
+    const numeroMesa = pedidoSeleccionado.numeroMesa ?? pedidoSeleccionado.mesa?.numero;
+    const pedidosMesa = numeroMesa === null || numeroMesa === undefined
+      ? [pedidoSeleccionado]
+      : pedidosPendientes.filter((pedido) => (
+        pedido.tipoPedido === 'Local'
+        && String(pedido.numeroMesa ?? pedido.mesa?.numero ?? '') === String(numeroMesa)
+      ));
+    const pedidosPreCuenta = pedidosMesa.length ? pedidosMesa : [pedidoSeleccionado];
+    const ventana = window.open('', '_blank', 'width=420,height=700');
+    if (!ventana) {
+      Swal.fire({
+        title: 'No se pudo abrir la impresión',
+        text: 'Permití las ventanas emergentes para imprimir la pre-cuenta.',
+        icon: 'warning',
+        confirmButtonText: 'Aceptar'
+      });
+      return;
+    }
+
+    const productosHtml = pedidosPreCuenta.flatMap((pedido) => pedido.productos || [])
+      .map((producto) => {
+        const subtotal = producto.subtotal ?? producto.precioUnitario * producto.cantidad;
+        return `
+        <tr>
+          <td>${escapeHtml(producto.cantidad)}</td>
+          <td>
+            ${escapeHtml(producto.nombre)}
+            ${producto.observaciones ? `<small>${escapeHtml(producto.observaciones)}</small>` : ''}
+          </td>
+          <td>$${escapeHtml(formatCurrency(producto.precioUnitario))}</td>
+          <td>$${escapeHtml(formatCurrency(subtotal))}</td>
+        </tr>
+      `;
+      }).join('');
+    const numerosPedido = pedidosPreCuenta.map((pedido) => pedido.numeroPedido).filter(Boolean).join(', ');
+    const mozos = [...new Set(pedidosPreCuenta
+      .map((pedido) => pedido.nombreMozo === 'Pedido público'
+        ? ''
+        : pedido.nombreMozo || pedido.mozo?.nombre)
+      .filter(Boolean))].join(', ') || 'Sin asignar';
+    const fecha = formatClockDateTime(new Date());
+    const importe = pedidosPreCuenta.reduce((total, pedido) => (
+      total + Number(pedido.subtotal ?? pedido.total ?? 0)
+    ), 0);
+
+    ventana.document.open();
+    ventana.document.write(`
+      <!doctype html>
+      <html lang="es">
+        <head>
+          <meta charset="utf-8">
+          <title>Pre-cuenta - Pedido ${escapeHtml(pedidoSeleccionado.numeroPedido)}</title>
+          <style>
+            @page { size: 80mm auto; margin: 4mm; }
+            * { box-sizing: border-box; }
+            body { width: 72mm; margin: 0 auto; color: #241a14; font: 12px Arial, sans-serif; }
+            h1, h2, p { margin: 0; }
+            header, footer { text-align: center; }
+            header { margin-bottom: 12px; }
+            h1 { font-size: 18px; }
+            h2 { margin-top: 8px; font-size: 14px; letter-spacing: 1px; }
+            .subtitulo { margin-top: 3px; }
+            .datos { margin: 10px 0; line-height: 1.5; }
+            .separador { border-top: 1px dashed #555; margin: 10px 0; }
+            table { width: 100%; border-collapse: collapse; font-size: 10px; }
+            th, td { padding: 4px 2px; text-align: left; vertical-align: top; }
+            th { border-bottom: 1px solid #555; }
+            td:first-child, th:first-child { width: 10%; }
+            td:nth-child(3), th:nth-child(3) { text-align: right; }
+            td:last-child, th:last-child { text-align: right; }
+            small { display: block; margin-top: 3px; }
+            .total { display: flex; justify-content: space-between; font-size: 15px; font-weight: bold; }
+            footer { margin-top: 14px; font-size: 10px; line-height: 1.4; }
+            footer p + p { margin-top: 4px; }
+          </style>
+        </head>
+        <body>
+          <header>
+            <h1>La Vieja Estación</h1>
+            <p class="subtitulo">Resto-Bar</p>
+            <h2>PRE-CUENTA</h2>
+          </header>
+          <div class="separador"></div>
+          <div class="datos">
+            <p><strong>Pedido(s):</strong> ${escapeHtml(numerosPedido || pedidoSeleccionado.numeroPedido)}</p>
+            <p><strong>Mesa:</strong> ${escapeHtml(numeroMesa ?? 'S/N')}</p>
+            <p><strong>Mozo(s):</strong> ${escapeHtml(mozos)}</p>
+            <p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p>
+          </div>
+          <div class="separador"></div>
+          <table>
+            <thead>
+              <tr><th>Cant.</th><th>Producto</th><th>P. Unit.</th><th>Subtotal</th></tr>
+            </thead>
+            <tbody>${productosHtml}</tbody>
+          </table>
+          <div class="separador"></div>
+          <p class="total"><span>Total</span><span>$${escapeHtml(formatCurrency(importe))}</span></p>
+          <footer>
+            <div class="separador"></div>
+            <p>Pre-cuenta: no representa un pago.</p>
+            <p>El descuento según forma de pago se aplica al cobrar.</p>
+          </footer>
+        </body>
+      </html>
+    `);
+    ventana.document.close();
+    ventana.focus();
+    ventana.print();
   };
 
   const cerrarTicket = () => {
@@ -821,6 +944,16 @@ const Caja = () => {
                      <strong>${formatCurrency(calcularTotal())}</strong>
                   </div>
                 </div>
+
+                {pedidoSeleccionado.tipoPedido === 'Local' && (
+                  <button
+                    type="button"
+                    className="caja-precuenta-button"
+                    onClick={imprimirPreCuenta}
+                  >
+                    🧾 Imprimir pre-cuenta
+                  </button>
+                )}
 
                 {error && (
                   <div className="error-message" role="alert">

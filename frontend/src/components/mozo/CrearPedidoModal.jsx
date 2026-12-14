@@ -316,13 +316,25 @@ const CrearPedidoModal = ({ mesas, onClose }) => {
           {paso === 2 && (
             <>
               <div className="modal-toolbar">
-                <input
-                  type="text"
-                  className="search-input"
-                  placeholder="Buscar productos..."
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                />
+                <div className="modal-search-container">
+                  <input
+                    type="text"
+                    className="search-input"
+                    placeholder="Buscar productos..."
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                  />
+                  {busqueda && (
+                    <button
+                      type="button"
+                      className="btn-limpiar-productos"
+                      aria-label="Limpiar búsqueda de productos"
+                      onClick={() => setBusqueda('')}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="categorias-tabs">
