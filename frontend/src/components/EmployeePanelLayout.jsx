@@ -15,7 +15,6 @@ const employeeNames = {
 const links = {
   admin: [
     ['/admin/dashboard', 'Dashboard'],
-    ['/admin/resumen-dia', 'Resumen del día'],
     ['/admin/products', 'Productos'],
     ['/admin/sales', 'Ventas'],
     ['/admin/reservas', 'Reservas'],
@@ -48,7 +47,6 @@ const normalizeRole = (value) => String(value || '').trim().toLowerCase();
 
 const getPanelTitle = (pathname, roleType, role) => {
   if (pathname.startsWith('/admin/products')) return 'Productos';
-  if (pathname.startsWith('/admin/resumen-dia')) return 'Resumen del día';
   if (pathname.startsWith('/admin/sales')) return 'Ventas';
   if (pathname.startsWith('/admin/reservas')) return 'Reservas';
   if (pathname.startsWith('/admin/calendario')) return 'Calendario';

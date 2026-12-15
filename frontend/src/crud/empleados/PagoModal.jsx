@@ -15,7 +15,7 @@ import { formatCurrency } from '../../utils/currencyFormatter';
 import { getSalarioEmpleado } from '../../utils/salarioEmpleado';
 
 const PagoModal = (props) => {
-    const { form, handleChange, handleSubmit, open, onClose, empleado } = props;
+    const { form, handleChange, handleSubmit, open, onClose, empleado, guardando = false } = props;
     
     const meses = [
         { value: 1, label: 'Enero' },
@@ -36,7 +36,7 @@ const PagoModal = (props) => {
     const anios = Array.from({ length: 5 }, (_, i) => anioActual - i);
     
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+        <Dialog open={open} onClose={guardando ? undefined : onClose} maxWidth="sm" fullWidth>
             <DialogTitle sx={{ bgcolor: '#ff9800', color: 'white', fontWeight: 'bold' }}>
                 💰 Registrar Pago
             </DialogTitle>
@@ -68,6 +68,7 @@ const PagoModal = (props) => {
                                 onChange={handleChange}
                                 label="Fecha de pago *"
                                 required
+                                disabled={guardando}
                                 InputLabelProps={{ shrink: true }}
                                 inputProps={{ max: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10) }}
                             />
@@ -75,7 +76,7 @@ const PagoModal = (props) => {
 
                         {/* Mes */}
                         <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth required>
+                            <FormControl fullWidth required disabled={guardando}>
                                 <InputLabel>Mes *</InputLabel>
                                 <Select
                                     name="mes"
@@ -94,7 +95,7 @@ const PagoModal = (props) => {
 
                         {/* Año */}
                         <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth required>
+                            <FormControl fullWidth required disabled={guardando}>
                                 <InputLabel>Año *</InputLabel>
                                 <Select
                                     name="anio"
@@ -122,13 +123,15 @@ const PagoModal = (props) => {
                                 label="Monto *"
                                 placeholder="0"
                                 required
-                                inputProps={{ min: 0, step: 0.01 }}
+                                disabled={guardando}
+                                helperText="Se pueden registrar pagos parciales; se acumulan para el mes seleccionado."
+                                inputProps={{ min: 0.01, step: 0.01 }}
                             />
                         </Grid>
 
                         {/* Método de Pago */}
                         <Grid item xs={12}>
-                            <FormControl fullWidth required>
+                            <FormControl fullWidth required disabled={guardando}>
                                 <InputLabel>Método de Pago *</InputLabel>
                                 <Select
                                     name="metodoPago"
@@ -154,6 +157,7 @@ const PagoModal = (props) => {
                                 placeholder="Notas adicionales..."
                                 multiline
                                 rows={2}
+                                disabled={guardando}
                             />
                         </Grid>
                     </Grid>
@@ -162,6 +166,7 @@ const PagoModal = (props) => {
                 <DialogActions sx={{ px: 3, pb: 2 }}>
                     <Button 
                         onClick={onClose} 
+                        disabled={guardando}
                         sx={{ 
                             color: '#666',
                             '&:hover': { bgcolor: '#f5f5f5' }
@@ -172,12 +177,13 @@ const PagoModal = (props) => {
                     <Button 
                         type="submit" 
                         variant="contained"
+                        disabled={guardando}
                         sx={{ 
                             bgcolor: '#ff9800',
                             '&:hover': { bgcolor: '#f57c00' }
                         }}
                     >
-                        💰 Registrar Pago
+                        {guardando ? 'Registrando...' : '💰 Registrar Pago'}
                     </Button>
                 </DialogActions>
             </form>

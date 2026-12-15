@@ -32,14 +32,20 @@ import InformePagoTotal from "./pages/InformePagoTotal";
 import AdminPasswordResets from "./pages/AdminPasswordResets";
 import Dashboard from "./pages/Dashboard";
 import SuperadminDashboard from "./pages/SuperadminDashboard";
-import ResumenDia from "./pages/ResumenDia";
 import Reportes from "./pages/Reportes";
 import EmployeePanelLayout from "./components/EmployeePanelLayout";
+import useUserStore from "./store/useUserStore";
 import { AccessibilityProvider, AccessibilityTrigger } from "./components/AccessibilityWidget";
 
 const employeePaths = ['/admin', '/mozo', '/supervision-pedidos', '/encargado-cocina', '/caja'];
 const customerPaths = ['/', '/entrar', '/menu', '/menu-digital', '/reservas', '/servicios', '/quienes-somos', '/equipo-desarrollo', '/login', '/register', '/mis-reservas'];
 const standaloneTriggerPaths = ['/register', '/mis-reservas'];
+
+function LegacyResumenDiaRedirect() {
+  const { user } = useUserStore();
+  const destination = user?.role === 'Cajero' ? '/caja' : '/admin/dashboard';
+  return <Navigate to={destination} replace />;
+}
 
 function App() {
   const location = useLocation();
@@ -161,6 +167,11 @@ function App() {
               </EmployeePanelLayout>
             </ProtectedRoute>
           } />
+          <Route path="/admin/resumen-dia" element={
+            <ProtectedRoute role={["Cajero", "Gerente", "SuperAdministrador"]}>
+              <LegacyResumenDiaRedirect />
+            </ProtectedRoute>
+          } />
           <Route path="/login" element={<Login isNightMode={isNightMode} onToggleNightMode={toggleNightMode} />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
@@ -174,7 +185,6 @@ function App() {
             </ProtectedRoute>
           }>        
             <Route path="dashboard" element={<SuperadminDashboard />} />
-            <Route path="resumen-dia" element={<ResumenDia />} />
             <Route path="products" element={<Products />} />
             <Route path="sales" element={
               <ProtectedRoute role={["SuperAdministrador", "Gerente"]}>

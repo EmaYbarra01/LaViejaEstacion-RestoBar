@@ -7,11 +7,16 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { crearEnlaceConfirmacionWhatsApp } from '../utils/whatsapp';
 import FechaManual from '../components/FechaManual';
 import { fechaISO } from '../utils/fechaManual';
+import { getValidStoredAuthToken } from '../auth/authToken';
 import './AdminReservas.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api';
 const MAX_COMENSALES = 15;
 const MAX_FECHA = '9999-12-31';
+const authHeaders = () => {
+  const token = getValidStoredAuthToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
 const AdminReservas = () => {
   const [reservas, setReservas] = useState([]);
@@ -97,7 +102,9 @@ const AdminReservas = () => {
       if (filtroFecha) params.append('fecha', filtroFecha);
       if (busqueda.trim()) params.append('cliente', busqueda.trim());
 
-      const response = await axios.get(`${API_URL}/reservas?${params}`);
+      const response = await axios.get(`${API_URL}/reservas?${params}`, {
+        headers: authHeaders()
+      });
       
       if (solicitudActual !== solicitudReservas.current) return;
       if (response.data.success) {
@@ -111,7 +118,7 @@ const AdminReservas = () => {
     } catch (err) {
       if (solicitudActual !== solicitudReservas.current) return;
       console.error('Error al obtener reservas:', err);
-      setError('Error al cargar las reservas');
+      setError(err.response?.data?.mensaje || 'Error al cargar las reservas');
       setCargaInicial(false);
       setLoading(false);
     }
@@ -125,12 +132,8 @@ const AdminReservas = () => {
   const fetchMesas = useCallback(async () => {
     try {
       // Obtener token de autenticación
-      const token = localStorage.getItem('token');
-      
       const response = await axios.get(`${API_URL}/mesas`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        headers: authHeaders()
       });
       
       if (response.data) {
@@ -158,10 +161,9 @@ const AdminReservas = () => {
     setMesasDisponibles([]);
     const consultar = async () => {
       try {
-        const token = localStorage.getItem('token');
         const response = await axios.get(
           `${API_URL}/reservas/disponibilidad/${fechaEdicion}/${horaEdicion}`,
-          { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal }
+          { headers: authHeaders(), signal: controller.signal }
         );
         if (!vigente) return;
         setMesasDisponibles(response.data.mesasDisponibles || []);
@@ -203,7 +205,7 @@ const AdminReservas = () => {
     if (!result.isConfirmed) return;
 
     try {
-      await axios.delete(`${API_URL}/reservas/${id}`);
+      await axios.delete(`${API_URL}/reservas/${id}`, { headers: authHeaders() });
       fetchReservas();
       
       await Swal.fire({
@@ -245,8 +247,6 @@ const AdminReservas = () => {
     if (!disponibilidadLista || !mesaSeleccionadaValida) return;
 
     try {
-      const token = localStorage.getItem('token');
-      
       // Preparar datos para enviar
       const datosActualizados = {
         ...reservaEditar,
@@ -260,7 +260,7 @@ const AdminReservas = () => {
         datosActualizados,
         {
           headers: {
-            'Authorization': `Bearer ${token}`,
+            ...authHeaders(),
             'Content-Type': 'application/json'
           }
         }
@@ -370,15 +370,21 @@ const AdminReservas = () => {
     try {
       if (nuevoEstado === 'Confirmada') {
         ventanaWhatsApp = window.open('about:blank', '_blank');
-        const response = await axios.patch(`${API_URL}/reservas/${id}/confirmar`);
+        const response = await axios.patch(`${API_URL}/reservas/${id}/confirmar`, {}, {
+          headers: authHeaders()
+        });
         if (!response.data?.success) {
           throw new Error(response.data?.mensaje || 'El servidor no confirmó la reserva.');
         }
         reservaConfirmada = response.data.reserva;
       } else if (nuevoEstado === 'Completada') {
-        await axios.patch(`${API_URL}/reservas/${id}/completar`);
+        await axios.patch(`${API_URL}/reservas/${id}/completar`, {}, {
+          headers: authHeaders()
+        });
       } else {
-        await axios.put(`${API_URL}/reservas/${id}`, { estado: nuevoEstado });
+        await axios.put(`${API_URL}/reservas/${id}`, { estado: nuevoEstado }, {
+          headers: authHeaders()
+        });
       }
       
       fetchReservas();

@@ -6,7 +6,7 @@ import './PedidoCard.css';
  * Componente para mostrar un pedido individual en la vista de cocina
  * Muestra información del pedido y botones de acción según el estado
  */
-const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
+const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando, soloLectura }) => {
   /**
    * Calcular tiempo transcurrido desde la creación
    */
@@ -113,7 +113,7 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
         <span>Mozo: {pedido.nombreMozo || pedido.mozo?.nombre || 'Sin asignar'}</span>
       </div>
 
-      {pedido.estado === 'Pendiente' && (
+      {!soloLectura && pedido.estado === 'Pendiente' && (
         <button
           type="button"
           className="pedido-accion pedido-accion-iniciar"
@@ -123,7 +123,7 @@ const PedidoCard = ({ pedido, onIniciar, onFinalizar, actualizando }) => {
           {actualizando ? 'Iniciando preparación...' : 'Iniciar Preparación'}
         </button>
       )}
-      {pedido.estado === 'En Preparación' && (
+      {!soloLectura && pedido.estado === 'En Preparación' && (
         <button
           type="button"
           className="pedido-accion pedido-accion-finalizar"
@@ -158,6 +158,7 @@ PedidoCard.propTypes = {
   onIniciar: PropTypes.func.isRequired,
   onFinalizar: PropTypes.func.isRequired,
   actualizando: PropTypes.bool,
+  soloLectura: PropTypes.bool,
 };
 
 export default PedidoCard;

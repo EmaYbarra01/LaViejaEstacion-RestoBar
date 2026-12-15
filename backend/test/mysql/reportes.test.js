@@ -158,7 +158,7 @@ scenario('reportes: dashboard mantiene contrato y concilia gráficos con resumen
   const inv=await service.inventario(2,{necesitaReposicion:'true'});assert.ok(inv.productos.every(p=>p.stock<=p.stockMinimo));
 });
 
-test('reportes: rutas HTTP activas, permisos y contrato de estadísticas', {skip:!enabled}, async()=>{
+test('reportes: rutas HTTP restringen roles y mantienen contrato de estadísticas', async()=>{
   const previousSecret=process.env.JWT_SECRET_KEY;
   process.env.JWT_SECRET_KEY='clave-efimera-reportes';
   const {default:express}=await import('express');
@@ -174,12 +174,15 @@ test('reportes: rutas HTTP activas, permisos y contrato de estadísticas', {skip
   try {
     assert.equal((await fetch(`${base}/reportes/ventas`)).status,401);
     assert.equal((await fetch(`${base}/reportes/ventas`,{headers:token('Mozo')})).status,403);
-    for(const ruta of ['ventas','ventas/fecha','ventas/producto','ventas/mozo','ventas/metodo-pago','ventas/diario','ventas/mensual','ventas/categoria','inventario','compras','productos/mas-vendidos','productos/bajo-stock','cierres-caja','resumen-diario','dashboard','empleados','reservas','cocina/tiempos']) {
-      const response=await fetch(`${base}/reportes/${ruta}`,{headers:token('Gerente')});assert.equal(response.status,200,ruta);
+    assert.equal((await fetch(`${base}/reportes/resumen-diario`,{headers:token('Cajero')})).status,403);
+    if(enabled) {
+      for(const ruta of ['ventas','ventas/fecha','ventas/producto','ventas/mozo','ventas/metodo-pago','ventas/diario','ventas/mensual','ventas/categoria','inventario','compras','productos/mas-vendidos','productos/bajo-stock','cierres-caja','resumen-diario','dashboard','empleados','reservas','cocina/tiempos']) {
+        const response=await fetch(`${base}/reportes/${ruta}`,{headers:token('Gerente')});assert.equal(response.status,200,ruta);
+      }
+      const d=await fetch(`${base}/dashboard/estadisticas`,{headers:token('Gerente')});
+      assert.equal(d.status,200);assert.equal((await d.json()).data.ventasMensuales.length,12);
+      assert.equal((await fetch(`${base}/reportes/ventas?fechaInicio=2026-02-30`,{headers:token('Gerente')})).status,400);
     }
-    const d=await fetch(`${base}/dashboard/estadisticas`,{headers:token('Gerente')});
-    assert.equal(d.status,200);assert.equal((await d.json()).data.ventasMensuales.length,12);
-    assert.equal((await fetch(`${base}/reportes/ventas?fechaInicio=2026-02-30`,{headers:token('Gerente')})).status,400);
   } finally {
     console.log=log;await new Promise(resolve=>server.close(resolve));await pool.end();
     if(previousSecret===undefined)delete process.env.JWT_SECRET_KEY;else process.env.JWT_SECRET_KEY=previousSecret;

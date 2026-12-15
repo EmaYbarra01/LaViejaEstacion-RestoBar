@@ -16,10 +16,17 @@ const options={host:process.env.MYSQL_HOST||'127.0.0.1',port:Number(process.env.
 const previous={MYSQL_DATABASE:process.env.MYSQL_DATABASE,PORT:process.env.PORT,JWT_SECRET_KEY:process.env.JWT_SECRET_KEY,MONGODB_URI:process.env.MONGODB_URI};
 before(async()=>{if(!enabled)return;
  admin=await mysql.createConnection(options);await admin.query(`CREATE DATABASE ${dbname}`);await admin.query(`USE ${dbname}`);
- for(const file of ['001_schema.sql','002_integridad.sql','003_datos_iniciales.sql','005_compras_pagos.sql','006_pedidos_publicos.sql','007_modulos_restantes.sql','009_pagos_empleado_movimientos.sql']){
+ for(const file of ['001_schema.sql','002_integridad.sql','003_datos_iniciales.sql','005_compras_pagos.sql','006_pedidos_publicos.sql','007_modulos_restantes.sql']){
  const sql=(await readFile(new URL(`../../database/mysql/${file}`,import.meta.url),'utf8')).replaceAll('la_vieja_estacion',dbname);for(const statement of statements(sql))await admin.query(statement);
  }
  const incremental=(await readFile(new URL('../../database/mysql/007_modulos_restantes.sql',import.meta.url),'utf8')).replaceAll('la_vieja_estacion',dbname);for(const statement of statements(incremental))await admin.query(statement);
+ const [[paymentForeignKey]]=await admin.query(`SELECT constraint_name constraintName FROM information_schema.key_column_usage WHERE table_schema=? AND table_name='pagos_empleado' AND referenced_table_name='empleados' LIMIT 1`,[dbname]);
+ await admin.query(`ALTER TABLE pagos_empleado DROP FOREIGN KEY \`${paymentForeignKey.constraintName}\``);
+ await admin.query('ALTER TABLE pagos_empleado DROP INDEX idx_pagos_empleado_periodo');
+ await admin.query('ALTER TABLE pagos_empleado ADD UNIQUE INDEX empleado_id (empleado_id,mes,anio)');
+ const pagosMigration=await readFile(new URL('../../database/mysql/009_pagos_empleado_movimientos.sql',import.meta.url),'utf8');
+ for(const statement of statements(pagosMigration))await admin.query(statement);
+ await admin.query('ALTER TABLE pagos_empleado ADD CONSTRAINT fk_pagos_empleado_empleado FOREIGN KEY (empleado_id) REFERENCES empleados(id)');
  await instalarHistorialEmpleados(admin);
  pool=mysql.createPool({...options,database:dbname});empleados=empleadosService(pool);mensajes=mensajesService(pool);ventas=ventasLegacyService(pool);
 });

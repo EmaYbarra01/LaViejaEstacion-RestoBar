@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { FaCalendarAlt, FaClock, FaUsers, FaTable, FaCheckCircle, FaTimesCircle, FaExclamationCircle, FaTrash, FaArrowLeft } from 'react-icons/fa';
 import './MisReservas.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api';
+const ACCESS_TOKEN_KEY = 'misReservasAccessToken';
 
 const MisReservas = () => {
   const navigate = useNavigate();
@@ -14,42 +15,77 @@ const MisReservas = () => {
   const [email, setEmail] = useState('');
   const [mostrarFormulario, setMostrarFormulario] = useState(true);
   const [estadisticas, setEstadisticas] = useState(null);
+  const [accessToken, setAccessToken] = useState('');
+  const [mensajeAcceso, setMensajeAcceso] = useState('');
 
-  const fetchReservas = async (emailCliente) => {
+  const fetchReservas = useCallback(async token => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_URL}/reservas/cliente/${emailCliente}`);
+      const response = await axios.get(`${API_URL}/reservas/cliente`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       
       if (response.data.success) {
         setReservas(response.data.reservas);
         setEstadisticas(response.data.estadisticas);
+        setEmail(response.data.email);
+        setAccessToken(token);
+        sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
         setMostrarFormulario(false);
-        // Guardar email en localStorage para próximas visitas
-        localStorage.setItem('clienteEmail', emailCliente);
+        setError(null);
       }
-      setLoading(false);
     } catch (err) {
       console.error('Error al obtener reservas:', err);
-      setError('No se pudieron cargar las reservas');
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // Intentar cargar email guardado
-    const emailGuardado = localStorage.getItem('clienteEmail');
-    if (emailGuardado) {
-      setEmail(emailGuardado);
-      fetchReservas(emailGuardado);
-    } else {
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+        setAccessToken('');
+        setMostrarFormulario(true);
+        setError(err.response.data?.mensaje || 'El acceso venció. Solicitá un nuevo enlace.');
+      } else {
+        setError('No se pudieron cargar las reservas');
+      }
+    } finally {
       setLoading(false);
     }
   }, []);
 
-  const handleSubmitEmail = (e) => {
+  useEffect(() => {
+    const tokenDelEnlace = new URLSearchParams(window.location.hash.slice(1)).get('accessToken');
+    if (tokenDelEnlace) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      axios.post(`${API_URL}/reservas/cliente/sesion`, { token: tokenDelEnlace })
+        .then(response => fetchReservas(response.data.accessToken))
+        .catch(err => {
+          console.error('Error al validar el enlace de reservas:', err);
+          setError('El enlace de acceso venció o no es válido. Solicitá uno nuevo.');
+          setLoading(false);
+        });
+      return;
+    }
+
+    const tokenGuardado = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+    if (tokenGuardado) {
+      fetchReservas(tokenGuardado);
+    } else {
+      setLoading(false);
+    }
+  }, [fetchReservas]);
+
+  const handleSubmitEmail = async (e) => {
     e.preventDefault();
-    if (email.trim()) {
-      fetchReservas(email.trim());
+    if (!email.trim()) return;
+
+    setLoading(true);
+    setError(null);
+    setMensajeAcceso('');
+    try {
+      const response = await axios.post(`${API_URL}/reservas/cliente/acceso`, { email: email.trim() });
+      setMensajeAcceso(response.data.mensaje);
+    } catch (err) {
+      console.error('Error al solicitar acceso a reservas:', err);
+      setError(err.response?.data?.mensaje || 'No se pudo enviar el enlace. Intentá nuevamente más tarde.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -59,21 +95,32 @@ const MisReservas = () => {
     }
 
     try {
-      await axios.delete(`${API_URL}/reservas/${id}`);
-      // Recargar reservas
-      fetchReservas(email);
+      await axios.delete(`${API_URL}/reservas/cliente/${id}`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      await fetchReservas(accessToken);
       alert('Reserva cancelada correctamente');
     } catch (err) {
       console.error('Error al cancelar reserva:', err);
-      alert('Error al cancelar la reserva');
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+        setAccessToken('');
+        setMostrarFormulario(true);
+        setError('El acceso venció. Solicitá un nuevo enlace para gestionar tus reservas.');
+      } else {
+        alert('Error al cancelar la reserva');
+      }
     }
   };
 
   const cambiarEmail = () => {
-    localStorage.removeItem('clienteEmail');
+    sessionStorage.removeItem(ACCESS_TOKEN_KEY);
     setEmail('');
     setReservas([]);
     setEstadisticas(null);
+    setAccessToken('');
+    setMensajeAcceso('');
+    setError(null);
     setMostrarFormulario(true);
   };
 
@@ -153,11 +200,13 @@ const MisReservas = () => {
                 />
               </div>
               <button type="submit" className="btn-consultar">
-                Ver Mis Reservas
+                {loading ? 'Enviando enlace...' : 'Enviar enlace de acceso'}
               </button>
             </form>
             <div className="info-privacidad">
-              <p>🔒 Tu información está segura. Solo podrás ver las reservas asociadas a tu email.</p>
+              {error && <p className="error-message" role="alert">{error}</p>}
+              {mensajeAcceso && <p role="status">{mensajeAcceso}</p>}
+              <p>🔒 Te enviaremos un enlace al email para verificar que te pertenece antes de mostrar tus reservas.</p>
             </div>
           </div>
         </div>

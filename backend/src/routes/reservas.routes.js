@@ -8,21 +8,30 @@ const router = express.Router();
 
 import {
   crearReserva,
+  solicitarAccesoReservas,
+  canjearAccesoReservas,
   obtenerReservas,
   obtenerReservaPorId,
   actualizarReserva,
   cancelarReserva,
+  cancelarReservaPropia,
   confirmarReserva,
   completarReserva,
   obtenerReservasPorFecha,
   confirmarReservaToken,
   cancelarReservaToken,
   verificarDisponibilidad,
-  obtenerReservasPorCliente
+  obtenerReservasPropias
 } from '../controllers/reservas.controllers.js';
+import verificarToken from '../auth/token-verify.js';
+import { requireRole } from '../middlewares/requireRole.middleware.js';
+import {
+  limitarSolicitudesAccesoReservas,
+  verificarSesionReservasCliente
+} from '../middlewares/reservaCliente.middleware.js';
 
-// Middleware de autenticación (opcional, descomentar si quieres proteger las rutas)
-// const { verificarToken } = require('../auth/jwt');
+const requireManagement = [verificarToken, requireRole(['SuperAdministrador', 'Gerente'])];
+const requireReservationOperations = [verificarToken, requireRole(['Cajero', 'Gerente', 'SuperAdministrador'])];
 
 /**
  * @route   POST /api/reservas
@@ -30,6 +39,11 @@ import {
  * @access  Public
  */
 router.post('/', crearReserva);
+
+router.post('/cliente/acceso', limitarSolicitudesAccesoReservas, solicitarAccesoReservas);
+router.post('/cliente/sesion', canjearAccesoReservas);
+router.get('/cliente', verificarSesionReservasCliente, obtenerReservasPropias);
+router.delete('/cliente/:id', verificarSesionReservasCliente, cancelarReservaPropia);
 
 /**
  * @route   GET /api/reservas/confirmar/:token
@@ -58,14 +72,6 @@ router.get('/cancelar/:token', cancelarReservaToken);
 router.get('/disponibilidad/:fecha/:hora', verificarDisponibilidad);
 
 /**
- * @route   GET /api/reservas/cliente/:email
- * @desc    Obtener todas las reservas de un cliente por email
- * @param   email - Email del cliente
- * @access  Public
- */
-router.get('/cliente/:email', obtenerReservasPorCliente);
-
-/**
  * @route   GET /api/reservas
  * @desc    Obtener todas las reservas (con filtros opcionales)
  * @query   estado - Filtrar por estado (Pendiente, Confirmada, Cancelada, Completada)
@@ -73,51 +79,51 @@ router.get('/cliente/:email', obtenerReservasPorCliente);
  * @query   fechaParcial - Filtrar por prefijo de fecha DDMMYYYY
  * @query   page - Número de página (default: 1)
  * @query   limit - Límite de resultados por página (default: 50)
- * @access  Public (puede protegerse con autenticación)
+ * @access  Gerente o SuperAdministrador
  */
-router.get('/', obtenerReservas);
+router.get('/', ...requireManagement, obtenerReservas);
 
 /**
  * @route   GET /api/reservas/fecha/:fecha
  * @desc    Obtener reservas por fecha específica
  * @param   fecha - Fecha en formato YYYY-MM-DD
- * @access  Public
+ * @access  Cajero, Gerente o SuperAdministrador
  */
-router.get('/fecha/:fecha', obtenerReservasPorFecha);
+router.get('/fecha/:fecha', ...requireReservationOperations, obtenerReservasPorFecha);
 
 /**
  * @route   GET /api/reservas/:id
  * @desc    Obtener una reserva por ID
- * @access  Public
+ * @access  Gerente o SuperAdministrador
  */
-router.get('/:id', obtenerReservaPorId);
+router.get('/:id', ...requireManagement, obtenerReservaPorId);
 
 /**
  * @route   PUT /api/reservas/:id
  * @desc    Actualizar una reserva
- * @access  Public (puede protegerse con autenticación)
+ * @access  Gerente o SuperAdministrador
  */
-router.put('/:id', actualizarReserva);
+router.put('/:id', ...requireManagement, actualizarReserva);
 
 /**
  * @route   DELETE /api/reservas/:id
  * @desc    Cancelar una reserva
- * @access  Public (puede protegerse con autenticación)
+ * @access  Gerente o SuperAdministrador
  */
-router.delete('/:id', cancelarReserva);
+router.delete('/:id', ...requireManagement, cancelarReserva);
 
 /**
  * @route   PATCH /api/reservas/:id/confirmar
  * @desc    Confirmar una reserva pendiente
- * @access  Private (requiere autenticación de admin)
+ * @access  Gerente o SuperAdministrador
  */
-router.patch('/:id/confirmar', confirmarReserva);
+router.patch('/:id/confirmar', ...requireManagement, confirmarReserva);
 
 /**
  * @route   PATCH /api/reservas/:id/completar
  * @desc    Marcar una reserva como completada
- * @access  Private (requiere autenticación de admin)
+ * @access  Gerente o SuperAdministrador
  */
-router.patch('/:id/completar', completarReserva);
+router.patch('/:id/completar', ...requireManagement, completarReserva);
 
 export default router;

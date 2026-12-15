@@ -30,15 +30,15 @@ const router = Router();
 router.post('/login', login);
 router.get('/me', verificarToken, getMe);
 
-// Rutas de consulta (protegidas)
-router.get('/usuarios', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), obtenerUsuarios);
-router.get('/usuarios/rol/:rol', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), obtenerUsuariosPorRol);
+// La administración de cuentas y sus datos queda reservada al SuperAdministrador.
+router.get('/usuarios', verificarToken, verificarRol(['SuperAdministrador']), obtenerUsuarios);
+router.get('/usuarios/rol/:rol', verificarToken, verificarRol(['SuperAdministrador']), obtenerUsuariosPorRol);
 // router.get('/usuarios/perfil', verificarToken, obtenerPerfil); // TODO: Implementar obtenerPerfil en el controlador
-router.get('/usuarios/:id', verificarToken, obtenerUnUsuario);
+router.get('/usuarios/:id', verificarToken, verificarRol(['SuperAdministrador']), obtenerUnUsuario);
 
-// HU12: Crear, editar usuarios y asignar roles (Solo Administrador y Gerente)
-router.post('/usuarios', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), validarUsuario, crearUsuario);
-router.put('/usuarios/:id', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), validarUsuario, actualizarUsuario);
+// HU12: Crear, editar usuarios y asignar roles (Solo SuperAdministrador)
+router.post('/usuarios', verificarToken, verificarRol(['SuperAdministrador']), validarUsuario, crearUsuario);
+router.put('/usuarios/:id', verificarToken, verificarRol(['SuperAdministrador']), validarUsuario, actualizarUsuario);
 router.patch(
     '/usuarios/:id/password',
     verificarToken,

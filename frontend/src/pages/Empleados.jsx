@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   getAllEmpleados, 
@@ -71,6 +71,8 @@ const Empleados = () => {
   const [openModal, setOpenModal] = useState(false);
   const [openAsistenciaModal, setOpenAsistenciaModal] = useState(false);
   const [openPagoModal, setOpenPagoModal] = useState(false);
+  const [guardandoPago, setGuardandoPago] = useState(false);
+  const pagoEnCurso = useRef(false);
   const [openInasistenciaModal, setOpenInasistenciaModal] = useState(false);
   const [openDetalleModal, setOpenDetalleModal] = useState(false);
   const [empleadoDetalle, setEmpleadoDetalle] = useState(null);
@@ -307,7 +309,10 @@ const Empleados = () => {
 
   const handlePagoSubmit = async (e) => {
     e.preventDefault();
-    
+    if (pagoEnCurso.current) return;
+    pagoEnCurso.current = true;
+    setGuardandoPago(true);
+
     try {
       const resultadoPago = await registrarPago(selectedEmpleado._id, {
         mes: parseInt(pagoForm.mes),
@@ -354,6 +359,9 @@ const Empleados = () => {
         text: err.response?.data?.message || 'Error al registrar el pago',
         confirmButtonColor: '#4f222b'
       });
+    } finally {
+      pagoEnCurso.current = false;
+      setGuardandoPago(false);
     }
   };
 
@@ -930,6 +938,7 @@ const Empleados = () => {
         form={pagoForm}
         handleChange={handlePagoChange}
         handleSubmit={handlePagoSubmit}
+        guardando={guardandoPago}
         open={openPagoModal}
         onClose={() => {
           setOpenPagoModal(false);
