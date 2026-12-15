@@ -9,7 +9,6 @@ const API_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_UR
 function ReporteEjecutivo() {
   const [resumen, setResumen] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [period, setPeriod] = useState('monthly');
 
   const handleGenerateReport = async () => {
     try {
@@ -72,11 +71,8 @@ function ReporteEjecutivo() {
       </div>
 
       <div className="report-filters">
-        <select value={period} onChange={(e) => setPeriod(e.target.value)}>
-          <option value="daily">Hoy</option>
-          <option value="weekly">Esta Semana</option>
+        <select value="monthly" disabled aria-label="Período del reporte">
           <option value="monthly">Este Mes</option>
-          <option value="yearly">Este Año</option>
         </select>
         <button onClick={handleGenerateReport} disabled={loading} className="btn-generate-report">
           {loading ? 'Cargando...' : 'Actualizar'}
@@ -188,7 +184,7 @@ function ReporteEjecutivo() {
           <div className="section-content">
             <div className="stat-item">
               <span>Período Reportado</span>
-              <strong>{period === 'daily' ? 'Hoy' : period === 'weekly' ? 'Esta Semana' : period === 'monthly' ? 'Este Mes' : 'Este Año'}</strong>
+              <strong>Este Mes</strong>
             </div>
             <div className="stat-item">
               <span>Generado</span>

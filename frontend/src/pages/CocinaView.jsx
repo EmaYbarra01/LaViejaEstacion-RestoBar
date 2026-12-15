@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import usePedidosCocina from '../hooks/usePedidosCocina';
 import PedidoCard from '../components/cocina/PedidoCard';
 import { fetchEstadisticasCocina } from '../api/cocinaAPI';
+import useUserStore from '../store/useUserStore';
 import './CocinaView.css';
 
 const INTERVALO_ACTUALIZACION_MS = 30000;
@@ -19,6 +20,8 @@ const INTERVALO_ACTUALIZACION_MS = 30000;
  * - Interfaz intuitiva con indicadores visuales
  */
 const CocinaView = () => {
+  const rol = useUserStore(state => state.user?.role);
+  const soloLectura = rol === 'Gerente';
   const [searchParams, setSearchParams] = useSearchParams();
   const vistaInicial = ['preparacion', 'pendientes', 'listos', 'entregados'].includes(searchParams.get('vista'))
     ? searchParams.get('vista')
@@ -66,7 +69,7 @@ const CocinaView = () => {
               ? 'Entregado'
               : null
     );
-  }, [searchParams, setFiltroEstado]);
+  }, [searchParams, setFiltroEstado, setSearchParams]);
 
   /**
    * Mantener actualizados los conteos de todos los estados de cocina
@@ -167,7 +170,11 @@ const CocinaView = () => {
         <div className="header-content">
           <div>
             <h1 className="cocina-title">Supervisión de cocina</h1>
-            <p className="cocina-subtitle">Consulta de pedidos pendientes y en preparación</p>
+            <p className="cocina-subtitle">
+              {soloLectura
+                ? 'Modo de solo lectura: la gestión de estados está reservada a Cocina y Superadministración.'
+                : 'Consulta de pedidos pendientes y en preparación'}
+            </p>
           </div>
           <button 
             onClick={refrescarTodo} 
@@ -259,6 +266,7 @@ const CocinaView = () => {
               onIniciar={iniciarPreparacion}
               onFinalizar={finalizarPedido}
               actualizando={pedidoActualizando === pedido._id}
+              soloLectura={soloLectura}
             />
           ))}
         </div>

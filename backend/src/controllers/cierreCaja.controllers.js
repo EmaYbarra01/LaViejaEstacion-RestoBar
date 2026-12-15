@@ -8,8 +8,8 @@ async function lectura(req, work) {
   const c = await getMySQLConnection();
   try {
     await c.beginTransaction();
-    await actor(c, req.user?.id, ROLES_CAJA);
-    const resultado = await work(c);
+    const usuario = await actor(c, req.user?.id, ROLES_CAJA);
+    const resultado = await work(c, usuario);
     await c.commit();
     return resultado;
   } catch (e) { await c.rollback(); throw e; }
@@ -22,7 +22,7 @@ function filtros(query = {}, columna = 'c.fecha_cierre') {
   if (query.fechaInicio && query.fechaFin) ensure(fechaCaja(query.fechaFin, true) > fechaCaja(query.fechaInicio), 'Rango de fechas inválido');
   return { where, args };
 }
-async function consultarCierres(c, query = {}) {
+async function consultarCierres(c, query = {}, usuario) {
   const { where, args } = filtros(query);
   if (query.id != null) { where.push('c.id=?'); args.push(positiveId(query.id)); }
   if (query.turno != null) { ensure(TURNOS.includes(query.turno), 'Turno inválido'); where.push('c.turno=?'); args.push(query.turno); }
@@ -30,7 +30,13 @@ async function consultarCierres(c, query = {}) {
     ensure(['Abierto', 'Cerrado', 'Revisado', 'Auditado'].includes(query.estado), 'Estado inválido');
     where.push('c.estado=?'); args.push(query.estado);
   }
-  if (query.usuario != null) { where.push('c.realizado_por_id=?'); args.push(positiveId(query.usuario)); }
+  if (usuario?.rol === 'Cajero') {
+    where.push('c.realizado_por_id=?');
+    args.push(Number(usuario.id));
+  } else if (query.usuario != null) {
+    where.push('c.realizado_por_id=?');
+    args.push(positiveId(query.usuario));
+  }
   const [rows] = await c.execute(`SELECT c.*,u.nombre cajero_nombre,u.apellido cajero_apellido,u.email cajero_email,
     r.nombre supervisor_nombre,r.apellido supervisor_apellido FROM cierres_caja c
     JOIN usuarios u ON u.id=c.realizado_por_id LEFT JOIN usuarios r ON r.id=c.revisado_por_id
@@ -86,7 +92,9 @@ const endpoint = work => async (req, res) => {
     return res.status(status).json({ mensaje: e.status ? e.message : conflicto ? 'El cierre cambió o algún cobro ya fue incluido. Actualice el listado e intente nuevamente.' : datos ? 'Revise los importes, billetes y fechas del cierre.' : 'Error interno al procesar el cierre de caja' });
   }
 };
-const lista = obtenerFiltros => endpoint(async req => ({ body: await lectura(req, c => consultarCierres(c, obtenerFiltros(req))) }));
+const lista = obtenerFiltros => endpoint(async req => ({
+  body: await lectura(req, (c, usuario) => consultarCierres(c, obtenerFiltros(req), usuario))
+}));
 export const obtenerCierresCaja = lista(req => req.query);
 export const obtenerCierresCajaPorTurno = lista(req => ({ ...req.query, turno: req.params.turno }));
 export const obtenerCierresCajaPorFecha = lista(req => {
@@ -94,32 +102,35 @@ export const obtenerCierresCajaPorFecha = lista(req => {
 });
 export const obtenerCierresPorFechas = obtenerCierresCajaPorFecha;
 export const obtenerUnCierreCaja = endpoint(async req => {
-  const [cierre] = await lectura(req, c => consultarCierres(c, { id: positiveId(req.params.id) }));
+  const [cierre] = await lectura(req, (c, usuario) => consultarCierres(c, { id: positiveId(req.params.id) }, usuario));
   ensure(cierre, 'Cierre de caja no encontrado', 404);
   return { body: cierre };
 });
 export const obtenerUltimoCierre = endpoint(async req => {
-  const [cierre] = await lectura(req, c => consultarCierres(c, { primero: true }));
+  const [cierre] = await lectura(req, (c, usuario) => consultarCierres(c, { primero: true }, usuario));
   ensure(cierre, 'No hay cierres registrados', 404);
   return { body: cierre };
 });
 export const obtenerCierreActivo = endpoint(async req => {
-  const [cierre] = await lectura(req, c => consultarCierres(c, { estado: 'Abierto', primero: true }));
+  const [cierre] = await lectura(req, (c, usuario) => consultarCierres(c, { estado: 'Abierto', primero: true }, usuario));
   return { body: cierre ?? null };
 });
-export const obtenerPedidosPendientesCierre = endpoint(async req => ({ body: await lectura(req, async c => {
+export const obtenerPedidosPendientesCierre = endpoint(async req => ({ body: await lectura(req, async (c, usuario) => {
   // El período corresponde al momento del cobro, aunque el pedido sea de otro día.
   const { where, args } = filtros(req.query, 'pg.fecha_pago');
+  const scopeCajero = usuario.rol === 'Cajero';
+  const filtroCajero = scopeCajero ? ' AND pg.cajero_id=?' : '';
+  const parametros = scopeCajero ? [Number(usuario.id), ...args] : args;
   const [rows] = await c.execute(`SELECT pg.pedido_id FROM pagos_pedido pg JOIN pedidos p ON p.id=pg.pedido_id
     LEFT JOIN cierre_pagos cp ON cp.pago_id=pg.id WHERE cp.pago_id IS NULL AND p.estado='Cobrado'
-    ${where.length ? 'AND ' + where.join(' AND ') : ''} ORDER BY pg.fecha_pago DESC,pg.id DESC`, args);
+    ${filtroCajero} ${where.length ? 'AND ' + where.join(' AND ') : ''} ORDER BY pg.fecha_pago DESC,pg.id DESC`, parametros);
   const pedidos = [];
   for (const r of rows) { const [p] = await consultarPedidos(c, { id: r.pedido_id }); if (p) pedidos.push(p); }
   return pedidos;
 }) }));
 async function resultadoEscritura(req, accion, datos, mensaje, status = 200) {
   const { id } = await service[accion]({ usuario: req.user?.id, ...datos });
-  const [cierre] = await lectura(req, c => consultarCierres(c, { id }));
+  const [cierre] = await lectura(req, (c, usuario) => consultarCierres(c, { id }, usuario));
   // COMMIT ya terminó; el cliente puede volver a consultar el cierre persistido.
   return { status, body: { mensaje, cierre } };
 }
@@ -127,8 +138,8 @@ export const crearCierreCaja = endpoint(req => resultadoEscritura(req, 'crear', 
 export const actualizarCierreCaja = endpoint(req => resultadoEscritura(req, 'actualizar', { id: req.params.id, datos: req.body }, 'Cierre de caja actualizado correctamente'));
 export const agregarPedidoACierre = endpoint(req => resultadoEscritura(req, 'agregarPedido', { id: req.params.id, pedidoId: req.body?.pedidoId }, 'Pedido agregado exitosamente'));
 export const revisarCierreCaja = endpoint(req => resultadoEscritura(req, 'revisar', { id: req.params.id, observaciones: req.body?.observaciones }, 'Cierre revisado exitosamente'));
-export const reporteCierres = endpoint(async req => ({ body: await lectura(req, async c => {
-  const cierres = await consultarCierres(c, req.query);
+export const reporteCierres = endpoint(async req => ({ body: await lectura(req, async (c, usuario) => {
+  const cierres = await consultarCierres(c, req.query, usuario);
   // Suma en centavos para evitar diferencias de coma flotante en el informe JSON.
   const suma = campo => cierres.reduce((total, cierre) => total + Math.round(cierre[campo] * 100), 0) / 100;
   const totalVentas = suma('totalVentas'), totalIngresos = suma('totalIngresosAdicionales'), totalGastos = suma('totalGastos');

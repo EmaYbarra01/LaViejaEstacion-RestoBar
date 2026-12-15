@@ -748,9 +748,31 @@ const enviarNotificacionPedido = async (pedido) => {
   return { success: true };
 };
 
+const enviarEnlaceAccesoReservas = async (email, link) => {
+  const transporter = crearTransporter();
+  if (!transporter) {
+    throw Object.assign(new Error('El servicio de correo no está disponible'), { status: 503 });
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from: `"La Vieja Estación Resto-Bar" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
+      to: email,
+      subject: 'Enlace seguro para consultar tus reservas',
+      text: `Usá este enlace para consultar tus reservas. Vence en 15 minutos: ${link}`,
+      html: `<p>Usá este enlace para consultar las reservas asociadas a este email. Vence en 15 minutos.</p><p><a href="${link}">Consultar mis reservas</a></p><p>Si no solicitaste este acceso, podés ignorar este mensaje.</p>`
+    });
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('[EMAIL] No se pudo enviar el enlace seguro de reservas:', error.message);
+    throw Object.assign(new Error('No se pudo enviar el enlace de acceso'), { status: 503 });
+  }
+};
+
 export {
   enviarEmailConfirmacion,
   enviarEmailCancelacion,
   enviarNotificacionRestobar,
-  enviarNotificacionPedido
+  enviarNotificacionPedido,
+  enviarEnlaceAccesoReservas
 };

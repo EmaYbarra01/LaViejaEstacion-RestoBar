@@ -97,6 +97,16 @@ scenario('rechaza superposición al crear y editar; permite el límite y cancela
   const libre = await service.disponibilidad(primera.fecha,'19:00',2);
   assert.equal(libre.mesasDisponibles.some(m=>m.numero===1),true);
 });
+scenario('un cliente solo puede cancelar reservas asociadas a su email verificado', async()=>{
+  const { reserva } = await service.crear(datos({ email:'titular@laviejaestacion.example' }));
+  await assert.rejects(
+    service.cambiarEstado(reserva.id, 'Cancelada', { email:'otra-persona@laviejaestacion.example' }),
+    error => error.status === 404
+  );
+  assert.equal((await service.obtener(reserva.id)).estado, 'Pendiente');
+  await service.cambiarEstado(reserva.id, 'Cancelada', { email:'TITULAR@LAVIEJAESTACION.EXAMPLE' });
+  assert.equal((await service.obtener(reserva.id)).estado, 'Cancelada');
+});
 scenario('capacidad, cambio de fecha, desasignación y reservas finalizadas', async()=>{
   await assert.rejects(service.crear(datos({numeroMesa:1,comensales:11})),/Comensales/);
   const {reserva} = await service.crear(datos({numeroMesa:1}));

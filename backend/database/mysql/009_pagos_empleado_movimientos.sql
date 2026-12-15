@@ -1,5 +1,16 @@
 SET time_zone='+00:00';
 
+SET @ddl=IF(
+ (SELECT COUNT(*) FROM information_schema.statistics
+  WHERE table_schema=DATABASE() AND table_name='pagos_empleado'
+    AND index_name='idx_pagos_empleado_periodo')=0,
+ 'ALTER TABLE pagos_empleado ADD INDEX idx_pagos_empleado_periodo (empleado_id,anio,mes)',
+ 'SELECT 1'
+);
+PREPARE migracion_stmt FROM @ddl;
+EXECUTE migracion_stmt;
+DEALLOCATE PREPARE migracion_stmt;
+
 SET @unique_pagos_empleado = (
  SELECT index_name
  FROM information_schema.statistics
@@ -21,17 +32,6 @@ SET @ddl=IF(
  (SELECT COUNT(*) FROM information_schema.columns
   WHERE table_schema=DATABASE() AND table_name='pagos_empleado' AND column_name='fecha_registro')=0,
  'ALTER TABLE pagos_empleado ADD COLUMN fecha_registro DATETIME(3) NULL AFTER fecha_pago',
- 'SELECT 1'
-);
-PREPARE migracion_stmt FROM @ddl;
-EXECUTE migracion_stmt;
-DEALLOCATE PREPARE migracion_stmt;
-
-SET @ddl=IF(
- (SELECT COUNT(*) FROM information_schema.statistics
-  WHERE table_schema=DATABASE() AND table_name='pagos_empleado'
-    AND index_name='idx_pagos_empleado_periodo')=0,
- 'ALTER TABLE pagos_empleado ADD INDEX idx_pagos_empleado_periodo (empleado_id,anio,mes)',
  'SELECT 1'
 );
 PREPARE migracion_stmt FROM @ddl;

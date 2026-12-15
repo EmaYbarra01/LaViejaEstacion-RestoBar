@@ -1,15 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { FaChevronLeft, FaChevronRight, FaCalendarAlt, FaClock, FaUsers, FaCheckCircle, FaTimesCircle, FaExclamationCircle } from 'react-icons/fa';
+import { getValidStoredAuthToken } from '../auth/authToken';
 import './CalendarioReservas.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api';
 
 const CalendarioReservas = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [reservas, setReservas] = useState([]);
   const [reservasDelMes, setReservasDelMes] = useState({});
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [selectedDate, setSelectedDate] = useState(null);
   const [reservasDelDia, setReservasDelDia] = useState([]);
 
@@ -20,20 +21,17 @@ const CalendarioReservas = () => {
 
   const diasSemana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-  // Obtener reservas del mes actual
-  useEffect(() => {
-    fetchReservasDelMes();
-  }, [currentDate]);
-
-  const fetchReservasDelMes = async () => {
+  const fetchReservasDelMes = useCallback(async () => {
     try {
       setLoading(true);
       const primerDia = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
       const ultimoDia = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+      const token = getValidStoredAuthToken();
       
       // Obtener todas las reservas sin filtro de fecha específico
       const response = await axios.get(`${API_URL}/reservas`, {
-        params: { limit: 500 }
+        params: { limit: 500 },
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
 
       if (response.data.success) {
@@ -56,14 +54,20 @@ const CalendarioReservas = () => {
         });
 
         setReservasDelMes(reservasPorFecha);
-        setReservas(reservasMes);
       }
+      setError('');
       setLoading(false);
     } catch (error) {
       console.error('Error al obtener reservas del mes:', error);
+      setError(error.response?.data?.mensaje || 'No se pudieron cargar las reservas del calendario.');
       setLoading(false);
     }
-  };
+  }, [currentDate]);
+
+  // Obtener reservas del mes actual
+  useEffect(() => {
+    fetchReservasDelMes();
+  }, [fetchReservasDelMes]);
 
   // Generar días del calendario
   const generarDiasCalendario = () => {
@@ -171,6 +175,7 @@ const CalendarioReservas = () => {
 
         <div className="calendario-layout">
           <section className="calendario-panel" aria-label="Calendario mensual">
+            {error && <div className="error-message" role="alert">{error}</div>}
             <div className="calendario-navegacion">
               <button className="btn-nav" onClick={() => cambiarMes(-1)}>
                 <FaChevronLeft />

@@ -17,7 +17,8 @@ const router = Router();
  * 
  * Todas las rutas requieren:
  * 1. Token JWT válido (verificarToken)
- * 2. Rol: EncargadoCocina, Cocina o Administrador (requireCocina)
+ * 2. Lectura: EncargadoCocina, Gerente o SuperAdministrador.
+ * 3. Cambio de estado: solo EncargadoCocina o SuperAdministrador.
  */
 
 // Obtener lista de pedidos para cocina
@@ -38,7 +39,7 @@ router.get(
   getPedidoDetalle
 );
 
-// Actualizar estado de un pedido
+// Gerencia conserva supervisión de solo lectura; este endpoint excluye ese rol.
 // PATCH /api/cocina/pedidos/:id/estado
 // Body: { estado: 'En Preparación', observacion: 'opcional' }
 router.patch(

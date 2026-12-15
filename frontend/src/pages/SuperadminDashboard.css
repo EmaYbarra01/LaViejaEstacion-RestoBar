@@ -653,3 +653,30 @@
     justify-content: space-around;
   }
 }
+
+.management-dashboard {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  color: var(--app-text);
+  background: transparent;
+}
+
+.management-dashboard-section {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  color: var(--app-text);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+.management-dashboard-section-title {
+  margin: 0 0 1rem;
+  color: var(--app-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+}

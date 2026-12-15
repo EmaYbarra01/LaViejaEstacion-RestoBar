@@ -85,15 +85,19 @@ async function conciliar(c, id, estado) {
     efectivo_esperado=?,diferencia=efectivo_contado-CAST(? AS DECIMAL(12,2)),estado=? WHERE id=?`,
     [ventas.ventas, ventas.descuentos, mov.gastos, mov.ingresos, saldos.esperado, saldos.esperado, estado, id]);
 }
-async function asignarPagos(c, id, inicio, fin, pedidosIds) {
+async function asignarPagos(c, id, inicio, fin, pedidosIds, cajeroId) {
   const explicitos = pedidosIds !== undefined;
   ensure(!explicitos || (Array.isArray(pedidosIds) && pedidosIds.length <= 1000), 'Lista de pedidos inválida');
   const ids = explicitos ? pedidosIds.map(positiveId) : [];
   ensure(new Set(ids).size === ids.length, 'Hay pedidos repetidos');
   if (explicitos && !ids.length) return;
+  const parametros = [inicio, fin];
+  if (cajeroId != null) parametros.push(positiveId(cajeroId));
+  parametros.push(...ids);
   const [pagos] = await c.execute(`SELECT pg.id,pg.pedido_id FROM pagos_pedido pg JOIN pedidos p ON p.id=pg.pedido_id
     WHERE p.estado='Cobrado' AND pg.fecha_pago>=? AND pg.fecha_pago<?
-    ${explicitos ? 'AND pg.pedido_id IN (' + ids.map(() => '?').join(',') + ')' : ''} ORDER BY pg.id FOR UPDATE`, [inicio, fin, ...ids]);
+    ${cajeroId == null ? '' : 'AND pg.cajero_id=?'}
+    ${explicitos ? 'AND pg.pedido_id IN (' + ids.map(() => '?').join(',') + ')' : ''} ORDER BY pg.id FOR UPDATE`, parametros);
   let asignados = [];
   if (pagos.length) [asignados] = await c.execute('SELECT pago_id FROM cierre_pagos WHERE pago_id IN (' + pagos.map(() => '?').join(',') + ') FOR UPDATE', pagos.map(p => p.id));
   const ocupados = new Set(asignados.map(p => p.pago_id));
@@ -106,13 +110,13 @@ async function bloqueo(c, id, usuario, roles) {
   const [[caja]] = await c.execute('SELECT * FROM cierres_caja WHERE id=? FOR UPDATE', [positiveId(id)]);
   ensure(caja, 'Cierre de caja no encontrado', 404);
   ensure(user.rol !== 'Cajero' || Number(caja.realizado_por_id) === Number(user.id), 'Solo puede modificar sus propios cierres', 403);
-  return caja;
+  return { caja, user };
 }
 
 export function cierreCajaService(pool) {
   return {
     crear: ({ usuario, datos }) => transaction(pool, async c => {
-      await actor(c, usuario, ROLES_CAJA);
+      const user = await actor(c, usuario, ROLES_CAJA);
       ensure(datos && typeof datos === 'object', 'Datos de cierre inválidos');
       ensure(TURNOS.includes(datos.turno), 'Turno inválido');
       const { inicio, fin } = periodo(datos), estado = datos.estado ?? 'Cerrado';
@@ -125,7 +129,7 @@ export function cierreCajaService(pool) {
         VALUES(?,?,?,?,?,?,0,?,?,'Abierto',?,'',?,?)`, [numero, positiveId(usuario), datos.turno, inicio, fin, inicial, contado, contado,
         texto(datos.observaciones ?? '', 'Observaciones'), dinero(datos.montoEntregado ?? 0, 'Monto entregado'), dinero(datos.montoParaSiguienteTurno ?? 0, 'Monto siguiente turno')]);
       const id = r.insertId;
-      await asignarPagos(c, id, inicio, fin, datos.pedidosIds);
+      await asignarPagos(c, id, inicio, fin, datos.pedidosIds, user.rol === 'Cajero' ? user.id : null);
       await guardarMovimientos(c, id, 'Gasto', datos.gastos ?? []);
       await guardarMovimientos(c, id, 'Ingreso', datos.ingresosAdicionales ?? []);
       await guardarDesglose(c, id, datos.desgloseBilletes ?? {});
@@ -133,7 +137,7 @@ export function cierreCajaService(pool) {
       return { id };
     }),
     actualizar: ({ id, usuario, datos }) => transaction(pool, async c => {
-      const caja = await bloqueo(c, id, usuario, ['Cajero', 'SuperAdministrador']);
+      const { caja } = await bloqueo(c, id, usuario, ['Cajero', 'SuperAdministrador']);
       ensure(!['Revisado', 'Auditado'].includes(caja.estado), 'No se puede modificar un cierre revisado o auditado', 409);
       const campos = { observaciones: 'observaciones', montoEntregado: 'monto_entregado', montoParaSiguienteTurno: 'monto_siguiente_turno' };
       if (caja.estado === 'Abierto') Object.assign(campos, { montoInicial: 'monto_inicial', efectivoContado: 'efectivo_contado' });
@@ -156,14 +160,14 @@ export function cierreCajaService(pool) {
       return { id: caja.id };
     }),
     agregarPedido: ({ id, usuario, pedidoId }) => transaction(pool, async c => {
-      const caja = await bloqueo(c, id, usuario, ['Cajero', 'SuperAdministrador']);
+      const { caja, user } = await bloqueo(c, id, usuario, ['Cajero', 'SuperAdministrador']);
       ensure(caja.estado === 'Abierto', 'Solo se agregan pagos a cierres abiertos', 409);
-      await asignarPagos(c, caja.id, caja.hora_inicio, caja.hora_fin, [pedidoId]);
+      await asignarPagos(c, caja.id, caja.hora_inicio, caja.hora_fin, [pedidoId], user.rol === 'Cajero' ? user.id : null);
       await conciliar(c, caja.id, 'Abierto');
       return { id: caja.id };
     }),
     revisar: ({ id, usuario, observaciones = '' }) => transaction(pool, async c => {
-      const caja = await bloqueo(c, id, usuario, ['Gerente', 'SuperAdministrador']);
+      const { caja } = await bloqueo(c, id, usuario, ['Gerente', 'SuperAdministrador']);
       ensure(caja.estado === 'Cerrado', 'Solo se pueden revisar cierres en estado Cerrado', 409);
       await c.execute("UPDATE cierres_caja SET estado='Revisado',revisado_por_id=?,fecha_revision=UTC_TIMESTAMP(3),observaciones_revision=? WHERE id=?",
         [positiveId(usuario), texto(observaciones, 'Observaciones de revisión'), caja.id]);

@@ -1,6 +1,7 @@
 import { pool } from '../database/mysql/pool.js';
 import { reservaService } from '../services/mysql/reservas.js';
-import { enviarEmailCancelacion, enviarNotificacionRestobar } from '../helpers/emailHelper.js';
+import { enviarEmailCancelacion, enviarEnlaceAccesoReservas, enviarNotificacionRestobar } from '../helpers/emailHelper.js';
+import { canjearTokenAccesoReservas, crearTokenAccesoReservas } from '../middlewares/reservaCliente.middleware.js';
 
 const service = reservaService(pool);
 // Los correos salen después del COMMIT. Un fallo de SMTP no revierte la reserva.
@@ -22,6 +23,27 @@ export const crearReserva = manejar(async (req, res) => {
   res.status(201).json({ success: true, mensaje: '¡Solicitud de reserva recibida! Te contactaremos cuando revisemos la disponibilidad.', reserva,
     mesaAsignada: reserva.mesa ? { numero: reserva.mesa.numero, capacidad: reserva.mesa.capacidad, ubicacion: reserva.mesa.ubicacion } : null });
 });
+export const solicitarAccesoReservas = manejar(async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ success: false, mensaje: 'Email inválido.' });
+  }
+
+  const token = crearTokenAccesoReservas(email);
+  const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  const link = `${frontendUrl}/mis-reservas#accessToken=${encodeURIComponent(token)}`;
+  await enviarEnlaceAccesoReservas(email, link);
+  return res.status(202).json({
+    success: true,
+    mensaje: 'Si el email es válido, recibirás un enlace para consultar tus reservas. Revisá también el correo no deseado.'
+  });
+});
+
+export const canjearAccesoReservas = manejar(async (req, res) => {
+  const accessToken = canjearTokenAccesoReservas(req.body?.token);
+  return res.json({ success: true, accessToken });
+});
+
 export const obtenerReservas = manejar(async (req, res) => res.json(await service.listar(req.query)));
 export const obtenerReservaPorId = manejar(async (req, res) => res.json({ success: true, reserva: await service.obtener(req.params.id) }));
 export const actualizarReserva = manejar(async (req, res) => {
@@ -40,20 +62,30 @@ export const obtenerReservasPorFecha = manejar(async (req, res) => {
   const resultado = await service.listar({ fecha: req.params.fecha, soloActivas: true, limit: 500 });
   res.json({ ...resultado, fecha: req.params.fecha });
 });
-export const obtenerReservasPorCliente = manejar(async (req, res) => {
-  const primera = await service.listar({ email: req.params.email, limit: 500 });
+
+const listarReservasCliente = async email => {
+  const primera = await service.listar({ email, limit: 500 });
   const reservas = [...primera.reservas];
   for (let page = 2; page <= primera.totalPages; page++) {
-    reservas.push(...(await service.listar({ email: req.params.email, page, limit: 500 })).reservas);
+    reservas.push(...(await service.listar({ email, page, limit: 500 })).reservas);
   }
   reservas.sort((a, b) => `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`));
-  res.json({ success: true, reservas, estadisticas: {
+  return { reservas, estadisticas: {
     total: reservas.length,
     pendientes: reservas.filter(r => r.estado === 'Pendiente').length,
     confirmadas: reservas.filter(r => r.estado === 'Confirmada').length,
     canceladas: reservas.filter(r => r.estado === 'Cancelada').length,
     completadas: reservas.filter(r => r.estado === 'Completada').length
-  } });
+  } };
+};
+export const obtenerReservasPropias = manejar(async (req, res) => {
+  const resultado = await listarReservasCliente(req.reservaCliente.email);
+  return res.json({ success: true, email: req.reservaCliente.email, ...resultado });
+});
+export const cancelarReservaPropia = manejar(async (req, res) => {
+  const reserva = await service.cambiarEstado(req.params.id, 'Cancelada', { email: req.reservaCliente.email });
+  if (reserva.email) notificar(enviarEmailCancelacion, reserva);
+  return res.json({ success: true, mensaje: 'Reserva cancelada exitosamente', reserva });
 });
 export const verificarDisponibilidad = manejar(async (req, res) => {
   res.json(await service.disponibilidad(req.params.fecha, req.params.hora, req.query.comensales));

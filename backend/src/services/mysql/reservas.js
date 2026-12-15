@@ -186,12 +186,15 @@ export function reservaService(pool) {
         return { reserva: await leer(db, reserva.id), token };
       });
     },
-    async cambiarEstado(id, estado) {
+    async cambiarEstado(id, estado, { email } = {}) {
       return transaction(pool, async db => {
         await bloquearMesas(db);
         const [[row]] = await db.execute('SELECT id FROM reservas WHERE id=? FOR UPDATE', [positiveId(id)]);
         check(row, 'Reserva no encontrada', 404);
         const anterior = await leer(db, id);
+        if (email) {
+          check(anterior.email?.toLowerCase() === email.toLowerCase(), 'Reserva no encontrada', 404);
+        }
         check(activa(anterior.estado), 'La reserva ya está finalizada');
         check(['Confirmada', 'Completada', 'Cancelada'].includes(estado), 'Estado inválido');
         check(estado !== anterior.estado, 'La reserva ya está confirmada');

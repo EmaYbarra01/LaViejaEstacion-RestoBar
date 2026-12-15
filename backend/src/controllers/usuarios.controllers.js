@@ -151,19 +151,19 @@ async function buscar(connection, id) {
 }
 
 export const obtenerUsuarios = manejar(async (req, res, connection) => {
-  await autorizar(req, connection, ['SuperAdministrador', 'Gerente']);
+  await autorizar(req, connection, ['SuperAdministrador']);
   const [rows] = await connection.query(`${SELECT_USUARIOS} ORDER BY u.created_at DESC, u.id DESC`);
   return res.status(200).json(rows.map(datosPublicos));
 });
 
 export const obtenerUnUsuario = manejar(async (req, res, connection) => {
-  await autorizar(req, connection);
+  await autorizar(req, connection, ['SuperAdministrador']);
   const usuario = await buscar(connection, idValido(req.params.id));
   return res.status(200).json(usuario);
 });
 
 export const obtenerUsuariosPorRol = manejar(async (req, res, connection) => {
-  await autorizar(req, connection, ['SuperAdministrador', 'Gerente']);
+  await autorizar(req, connection, ['SuperAdministrador']);
   const rol = texto(req.params.rol, 'Rol', 40);
   const [rows] = await connection.execute(
     `${SELECT_USUARIOS} WHERE r.nombre = ? AND u.activo = TRUE ORDER BY u.nombre, u.apellido`,
@@ -173,8 +173,7 @@ export const obtenerUsuariosPorRol = manejar(async (req, res, connection) => {
 });
 
 export const crearUsuario = manejar(async (req, res, connection) => {
-  // Las cuentas del personal se crean desde administración autenticada.
-  await autorizar(req, connection, ['SuperAdministrador', 'Gerente']);
+  await autorizar(req, connection, ['SuperAdministrador']);
   const d = await prepararDatos(req, connection, true);
   const [resultado] = await connection.execute(
     `INSERT INTO usuarios
@@ -189,7 +188,7 @@ export const crearUsuario = manejar(async (req, res, connection) => {
 });
 
 export const actualizarUsuario = manejar(async (req, res, connection) => {
-  await autorizar(req, connection, ['SuperAdministrador', 'Gerente']);
+  await autorizar(req, connection, ['SuperAdministrador']);
   const id = idValido(req.params.id);
   await buscar(connection, id);
   const d = await prepararDatos(req, connection, false);
