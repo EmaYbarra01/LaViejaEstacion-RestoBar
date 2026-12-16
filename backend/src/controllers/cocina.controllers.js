@@ -6,6 +6,7 @@ import {
 } from './pedidos.controllers.js';
 import { positiveId, requireCondition as ensure } from '../database/mysql/transaction.js';
 import { CATEGORIAS_BEBIDAS, filtrarPedidoParaCocina } from '../services/mysql/categorias.js';
+import { detallePedidoActivoSql } from '../database/mysql/softDeleteMarkers.js';
 
 const ESTADOS_COCINA = ['Pendiente', 'En Preparación', 'Listo', 'Entregado', 'Cobrado'];
 function manejar(operacion) {
@@ -87,6 +88,7 @@ export const getEstadisticasCocina = manejar(async () => {
         JOIN productos producto ON producto.id=d.producto_id
         JOIN categorias categoria ON categoria.id=producto.categoria_id
         WHERE d.pedido_id=p.id
+          AND ${detallePedidoActivoSql('d.')}
           AND LOWER(TRIM(categoria.nombre)) NOT IN (${categoriasBebidas.map(() => '?').join(',')})
       )
     `,categoriasBebidas);

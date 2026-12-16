@@ -31,10 +31,10 @@ const SocketNotification = ({ message, type = 'info', duration = 3000 }) => {
   };
 
   return (
-    <div className={`socket-notification ${type}`}>
+    <div className={`socket-notification ${type}`} role="status" aria-live="polite">
       <span className="notification-icon">{getIcon()}</span>
       <span className="notification-message">{message}</span>
-      <button className="notification-close" onClick={() => setShow(false)}>
+      <button className="notification-close" onClick={() => setShow(false)} aria-label="Cerrar notificación">
         ✕
       </button>
     </div>

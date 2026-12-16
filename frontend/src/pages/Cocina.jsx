@@ -162,22 +162,6 @@ const Cocina = () => {
       // Mostrar notificación de éxito
       alert('✅ Pedido marcado como listo y enviado a caja');
 
-      // Emitir evento socket para notificar al mozo y caja (HU6)
-      try {
-        const socket = socketRef.current;
-        if (socket && socket.connected) {
-          socket.emit('marcar-pedido-listo', {
-            pedidoId,
-            numeroPedido: pedidoId,
-            nuevoEstado: 'Listo',
-            mozoId: null,
-            numeroMesa: null
-          });
-        }
-      } catch (e) {
-        console.warn('No se pudo emitir evento socket:', e.message);
-      }
-
       await cargarPedidosCocina();
       setError(null);
     } catch (err) {

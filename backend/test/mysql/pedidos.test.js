@@ -24,28 +24,134 @@ const scenario=(name,fn)=>test(name,{skip:!enabled},async()=>{
  await db.beginTransaction();
  try{await fn();}finally{await db.rollback();}
 });
-test('no se pueden modificar pedidos guardados de mesa ni de domicilio',async()=>{
- for(const mesaId of [1,null]){
-  const connection={
-   query:async()=>[],
-   execute:async(sql)=>{
-    if(sql.includes('FROM usuarios'))return [[{id:3,rol:'Mozo'}]];
-    if(sql.includes('LEFT JOIN pedidos_publicos'))return [[{mesa_id:mesaId,tipo_pedido:null}]];
-    if(sql.startsWith('SELECT id FROM mesas'))return [[{id:mesaId}]];
-    if(sql==='SELECT * FROM pedidos WHERE id=? FOR UPDATE')return [[{id:42,mesa_id:mesaId,estado:'Pendiente',mozo_id:3}]];
-    throw new Error(`Consulta inesperada: ${sql}`);
-   },
-   beginTransaction:async()=>{},
-   commit:async()=>{},
-   rollback:async()=>{},
-   release:()=>{}
-  };
-  const lockedService=pedidoService({getConnection:async()=>connection});
-  await assert.rejects(
-   lockedService.actualizar({id:42,usuario:3,productos:[{producto:1,cantidad:2}]}),
-   error=>error.status===409 && /no se pueden modificar/i.test(error.message)
-  );
- }
+const createPedidoServiceMock=({estado='Pendiente',mesaId=1,currentItems=[],productRows=[]}={})=>{
+ const calls=[];
+ const connection={
+  query:async()=>[],
+  execute:async(sql,params=[])=>{
+   calls.push({sql,params});
+   if(sql.includes('FROM usuarios'))return [[{id:3,rol:'Mozo'}]];
+   if(sql.includes('LEFT JOIN pedidos_publicos'))return [[{mesa_id:mesaId,tipo_pedido:null}]];
+   if(sql.startsWith('SELECT id FROM mesas'))return [[{id:mesaId}]];
+   if(sql==='SELECT * FROM pedidos WHERE id=? FOR UPDATE')return [[{id:42,mesa_id:mesaId,estado,mozo_id:3}]];
+   if(sql.startsWith('SELECT id,orden,producto_id,nombre_historico,cantidad,precio_unitario'))return [currentItems];
+   if(sql.startsWith('SELECT COALESCE(MAX(orden)'))return [[{maximo:3999999999}]];
+   if(sql.startsWith('SELECT id,nombre,precio,stock,disponible FROM productos'))return [productRows];
+   if(sql.startsWith('SELECT producto_id,SUM(cantidad) cantidad FROM detalle_pedido'))return [currentItems];
+   return [{affectedRows:1}];
+  },
+  beginTransaction:async()=>{},
+  commit:async()=>{},
+  rollback:async()=>{},
+  release:()=>{}
+ };
+ return {service:pedidoService({getConnection:async()=>connection}),calls};
+};
+test('solo permite editar pedidos pendientes y ajusta stock al cambiar platos',async()=>{
+ const {service,calls}=createPedidoServiceMock({
+  currentItems:[{id:15,orden:1,producto_id:7,nombre_historico:'Empanada',cantidad:'2.000',precio_unitario:'1000.00'}],
+  productRows:[
+   {id:7,nombre:'Empanada',precio:'1200.00',stock:'3.000',disponible:1},
+   {id:8,nombre:'Jugo',precio:'500.00',stock:'4.000',disponible:1}
+  ]
+ });
+ const result=await service.actualizar({
+  id:42,
+  usuario:3,
+  productos:[
+   {producto:7,cantidad:1,observaciones:''},
+   {producto:8,cantidad:2,observaciones:'Sin hielo'}
+  ]
+ });
+ assert.deepEqual(result,{id:42});
+ assert.deepEqual(
+  calls.filter(call=>call.sql.startsWith('UPDATE productos')).map(call=>call.params),
+  [[1,7],[2,8]]
+ );
+ assert.deepEqual(
+  calls.filter(call=>call.sql.startsWith('INSERT INTO movimientos_stock')).map(call=>call.params),
+  [[7,42,1,3],[8,42,-2,3]]
+ );
+ const insertedItems=calls.filter(call=>call.sql.startsWith('INSERT INTO detalle_pedido'));
+ assert.equal(insertedItems.length,2);
+ assert.ok(calls.some(call=>call.sql.startsWith('UPDATE detalle_pedido SET orden=?')));
+ assert.ok(!calls.some(call=>call.sql.startsWith('DELETE FROM detalle_pedido')));
+ assert.deepEqual(insertedItems[0].params,[42,7,1,'Empanada',1,'1000.00',1,'1000.00','']);
+ assert.deepEqual(insertedItems[1].params,[42,8,2,'Jugo',2,'500.00',2,'500.00','Sin hielo']);
+ assert.ok(calls.some(call=>call.sql.startsWith('UPDATE pedidos SET')));
+});
+test('no permite agregar a un pedido un producto desactivado aunque tenga stock',async()=>{
+ const {service,calls}=createPedidoServiceMock({
+  currentItems:[],
+  productRows:[{id:7,nombre:'Empanada',precio:'1200.00',stock:'4.000',disponible:0}]
+ });
+ await assert.rejects(
+  service.actualizar({id:42,usuario:3,productos:[{producto:7,cantidad:1}]}),
+  error=>error.status===400 && /producto no disponible/i.test(error.message)
+ );
+ assert.ok(!calls.some(call=>call.sql.startsWith('UPDATE productos') || call.sql.startsWith('DELETE FROM detalle_pedido')));
+});
+test('el servidor rechaza cargar un pedido con un producto desactivado',async()=>{
+ const calls=[];
+ const connection={
+  query:async()=>[[]],
+  execute:async(sql,params=[])=>{
+   calls.push({sql,params});
+   if(sql.includes('FROM usuarios u JOIN roles r'))return [[{id:3,nombre:'Mozo',apellido:'Prueba',rol:'Mozo'}]];
+   if(sql.startsWith('SELECT * FROM mesas'))return [[{id:1,numero:1,estado:'Libre'}]];
+   if(sql.includes('FROM productos p'))return [[{
+    id:7,nombre:'Empanada',precio:'1200.00',stock:'4.000',disponible:0,categoria:'Comidas'
+   }]];
+   return [{affectedRows:1}];
+  },
+  beginTransaction:async()=>{},
+  commit:async()=>{},
+  rollback:async()=>{},
+  release:()=>{}
+ };
+ const service=pedidoService({getConnection:async()=>connection});
+ await assert.rejects(
+  service.crear({mesa:1,usuario:3,productos:[{producto:7,cantidad:1}]}),
+  error=>error.status===400 && /producto no disponible/i.test(error.message)
+ );
+ assert.ok(!calls.some(call=>call.sql.startsWith('INSERT INTO pedidos') || call.sql.startsWith('UPDATE productos')));
+});
+test('rechaza edición después de que Cocina inició la preparación',async()=>{
+ const {service,calls}=createPedidoServiceMock({estado:'En Preparación'});
+ await assert.rejects(
+  service.actualizar({id:42,usuario:3,productos:[{producto:7,cantidad:1}]}),
+  error=>error.status===409 && /solo se pueden modificar pedidos pendientes/i.test(error.message)
+ );
+ assert.ok(!calls.some(call=>call.sql.startsWith('DELETE FROM detalle_pedido')));
+});
+test('no modifica pedido ni stock si el nuevo volumen supera el stock disponible',async()=>{
+ const {service,calls}=createPedidoServiceMock({
+  currentItems:[{id:16,orden:1,producto_id:7,nombre_historico:'Empanada',cantidad:'1.000',precio_unitario:'1000.00'}],
+  productRows:[{id:7,nombre:'Empanada',precio:'1200.00',stock:'0.000',disponible:1}]
+ });
+ await assert.rejects(
+  service.actualizar({id:42,usuario:3,productos:[{producto:7,cantidad:2}]}),
+  /Stock insuficiente/
+ );
+ assert.ok(!calls.some(call=>call.sql.startsWith('UPDATE productos') || call.sql.startsWith('DELETE FROM detalle_pedido')));
+});
+test('no permite cancelar un pedido después de entregarlo',async()=>{
+ const {service,calls}=createPedidoServiceMock({estado:'Entregado'});
+ await assert.rejects(
+  service.cancelar({id:42,usuario:3,motivo:'El cliente ya recibió el pedido'}),
+  error=>error.status===409 && /antes de entregarlos/i.test(error.message)
+ );
+ assert.ok(!calls.some(call=>call.sql.startsWith('UPDATE pedidos SET estado=') || call.sql.startsWith('UPDATE productos')));
+});
+test('permite cancelar un pedido listo antes de entregarlo y devuelve el stock',async()=>{
+ const {service,calls}=createPedidoServiceMock({
+  estado:'Listo',
+  currentItems:[{producto_id:7,cantidad:'2.000'}]
+ });
+ const result=await service.cancelar({id:42,usuario:3,motivo:'El cliente ya no desea el pedido'});
+ assert.deepEqual(result,{id:42,mesaId:1});
+ assert.ok(calls.some(call=>call.sql.startsWith('UPDATE productos SET stock=stock+?')));
+ assert.ok(calls.some(call=>call.sql.startsWith("UPDATE pedidos SET estado='Cancelado'")));
 });
 test('la entrega se autoriza según la modalidad y el estado del pedido',async()=>{
  const createLockedService=(rol,mesaId,tipoPedido,estado='Listo',categorias=['Bebidas'])=>{
@@ -118,6 +224,33 @@ scenario('pedido mixto conserva el flujo de preparación de Cocina',async()=>{
  const [[detalle]]=await db.query('SELECT COUNT(*) cantidad FROM detalle_pedido WHERE pedido_id=?',[id]);
  assert.equal(pedido.estado,'Pendiente');
  assert.equal(detalle.cantidad,2);
+});
+scenario('editar pedido pendiente actualiza platos, total, inventario e historial',async()=>{
+ const [stockBefore]=await db.query('SELECT id,stock FROM productos WHERE id IN (1,2)');
+ const stockById=new Map(stockBefore.map(product=>[product.id,Number(product.stock)]));
+ const {id}=await service.crear({mesa:1,usuario:3,productos:[{producto:2,cantidad:2}]});
+ await service.actualizar({
+  id,
+  usuario:3,
+  productos:[
+   {producto:2,cantidad:1,observaciones:'Sin sal'},
+   {producto:1,cantidad:1,observaciones:''}
+  ]
+ });
+ const [[pedido]]=await db.query('SELECT subtotal,total FROM pedidos WHERE id=?',[id]);
+ const [details]=await db.query('SELECT producto_id,cantidad,precio_unitario,subtotal,observaciones FROM detalle_pedido WHERE pedido_id=? AND orden<4000000000 ORDER BY orden',[id]);
+ const [stockAfter]=await db.query('SELECT id,stock FROM productos WHERE id IN (1,2)');
+ const stocks=new Map(stockAfter.map(product=>[product.id,Number(product.stock)]));
+ const [history]=await db.query('SELECT estado,observacion FROM historial_estados_pedido WHERE pedido_id=? ORDER BY id',[id]);
+ assert.equal(details.length,2);
+ assert.equal(details[0].producto_id,2);
+ assert.equal(Number(details[0].cantidad),1);
+ assert.equal(details[0].observaciones,'Sin sal');
+ assert.equal(Number(pedido.subtotal),details.reduce((sum,item)=>sum+Number(item.subtotal),0));
+ assert.equal(Number(pedido.total),Number(pedido.subtotal));
+ assert.equal(stocks.get(2),stockById.get(2)-1);
+ assert.equal(stocks.get(1),stockById.get(1)-1);
+ assert.deepEqual(history.map(item=>item.observacion),['Pedido creado','Pedido actualizado']);
 });
 scenario('renglones repetidos del mismo producto no evaden la validación de stock',async()=>{
  await assert.rejects(service.crear({mesa:1,usuario:3,productos:[{producto:16,cantidad:1},{producto:16,cantidad:1}]}),/Stock insuficiente/);

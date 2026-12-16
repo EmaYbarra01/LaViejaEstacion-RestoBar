@@ -195,7 +195,7 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
   };
 
   const handleSelectProduct = (producto) => {
-    if (producto.disponible === false && Number(producto?.stock ?? 0) <= 0) {
+    if (producto.disponible === false || Number(producto?.stock ?? 0) <= 0) {
       return;
     }
 
@@ -211,7 +211,7 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
     const stockDisponible = Number(productoSeleccionado?.stock || 0);
     if (
       !productoSeleccionado
-      || (productoSeleccionado?.disponible === false && stockDisponible <= 0)
+      || productoSeleccionado?.disponible === false
       || stockDisponible <= 0
       || cantidad > stockDisponible
     ) {
@@ -502,9 +502,9 @@ const MenuDigital = ({ isNightMode, onToggleNightMode }) => {
             <button
               type="submit"
               className="pd-btn pd-btn-full"
-              disabled={Number(productoSeleccionado?.stock ?? 0) <= 0}
+              disabled={productoSeleccionado?.disponible === false || Number(productoSeleccionado?.stock ?? 0) <= 0}
             >
-              {Number(productoSeleccionado?.stock ?? 0) <= 0
+              {productoSeleccionado?.disponible === false || Number(productoSeleccionado?.stock ?? 0) <= 0
                 ? 'No disponible para pedidos'
                 : 'Agregar al pedido'}
             </button>

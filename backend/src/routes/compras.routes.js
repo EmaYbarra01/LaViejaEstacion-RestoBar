@@ -38,7 +38,7 @@ router.post('/compras', verificarToken, verificarRol(['SuperAdministrador', 'Ger
 // Actualizar compra
 router.put('/compras/:id', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), actualizarCompra);
 
-// Eliminar compra
+// Cancelar una compra pendiente conservando sus datos e historial
 router.delete('/compras/:id', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), eliminarCompra);
 
 // Cambiar estado de compra (Pendiente, Recibida, Parcial, Cancelada)

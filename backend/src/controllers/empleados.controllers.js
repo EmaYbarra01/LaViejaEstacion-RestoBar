@@ -9,7 +9,7 @@ export const obtenerEmpleadoPorId=endpoint(async req=>({body:await s.obtener(uid
 export const crearEmpleado=endpoint(async req=>({status:201,body:{message:'Empleado creado o vinculado exitosamente',empleado:await s.crear(uid(req),req.body||{})}}));
 export const actualizarEmpleado=endpoint(async req=>({body:{message:'Empleado actualizado exitosamente',empleado:await s.actualizar(uid(req),req.params.id,req.body||{})}}));
 export const desactivarEmpleado=endpoint(async req=>({body:{message:'Empleado desactivado exitosamente',empleado:await s.actualizar(uid(req),req.params.id,{activo:false})}}));
-export const eliminarEmpleado=endpoint(async req=>({body:{message:'Empleado y usuario eliminados',eliminado:await s.eliminar(uid(req),req.params.id)}}));
+export const eliminarEmpleado=endpoint(async req=>({body:{message:'Empleado y usuario desactivados; sus datos se conservaron',eliminado:await s.eliminar(uid(req),req.params.id)}}));
 export const registrarAsistencia=endpoint(async req=>({body:{message:'Asistencia registrada',asistencia:await s.jornada(uid(req),req.params.id,req.body||{},true)}}));
 export const registrarInasistencia=endpoint(async req=>({body:{message:'Inasistencia registrada',inasistencia:await s.jornada(uid(req),req.params.id,{...req.body,presente:false},false)}}));
 export const registrarPago=endpoint(async req=>({body:{message:'Pago registrado',pago:await s.pagar(uid(req),req.params.id,req.body||{})}}));

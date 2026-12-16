@@ -30,7 +30,7 @@ before(async()=>{if(!enabled)return;
  await instalarHistorialEmpleados(admin);
  pool=mysql.createPool({...options,database:dbname});empleados=empleadosService(pool);mensajes=mensajesService(pool);ventas=ventasLegacyService(pool);
 });
-test('historial de estados conserva cambios y empleados eliminados sin inventar el pasado',op,async()=>{
+test('historial de estados conserva cambios y empleados desactivados sin inventar el pasado',op,async()=>{
  await pool.query("UPDATE historial_empleados_inicio SET fecha='2026-01-01 03:00:00' WHERE id=1");
  const [[inicial]]=await pool.query('SELECT COUNT(*) n FROM historial_estados_empleados');
  await instalarHistorialEmpleados(admin);
@@ -52,7 +52,10 @@ test('historial de estados conserva cambios y empleados eliminados sin inventar 
  assert.equal((await empleados.estadosPorDia(1,'2026-01-02')).empleados.find(e=>e._id===id).activo,true);
  assert.equal((await empleados.estadosPorDia(1,'2026-01-03')).empleados.find(e=>e._id===id).activo,false);
  assert.equal((await empleados.estadosPorDia(1,'2026-01-04')).empleados.find(e=>e._id===id).activo,true);
- assert.equal((await empleados.estadosPorDia(1,'2026-01-05')).empleados.some(e=>e._id===id),false);
+ const empleadosAlDia=(await empleados.estadosPorDia(1,'2026-01-05')).empleados;
+ assert.equal(empleadosAlDia.find(e=>e._id===id)?.activo,false);
+ assert.equal((await pool.execute('SELECT COUNT(*) cantidad FROM usuarios WHERE id=?',[id]))[0][0].cantidad,1);
+ assert.equal((await pool.execute('SELECT COUNT(*) cantidad FROM empleados WHERE usuario_id=?',[id]))[0][0].cantidad,1);
  await assert.rejects(empleados.estadosPorDia(2,'2026-01-04'),e=>e.status===403);
  await assert.rejects(empleados.estadosPorDia(1,'2026-02-30'),e=>e.status===400);
 });
@@ -95,7 +98,12 @@ test('final: jornadas excluyentes y pagos parciales repetidos con fechas separad
  assert.equal(empleadoInforme.pagos.filter(p=>p.mes===10&&p.anio===2026).length,pagosAntes+2);
  await assert.rejects(empleados.pagar(1,3,{mes:10,anio:2026,monto:1,fechaPago:'2026-02-30'}),/Fecha/);
  await assert.rejects(empleados.informePagoTotal(3),e=>e.status===403);
- await assert.rejects(empleados.eliminar(1,3),e=>e.code==='ER_ROW_IS_REFERENCED_2');
+ const nuevo=await empleados.crear(1,{nombre:'Baja',apellido:'Lógica',email:'baja.logica@prueba.example',dni:'99000092',password:'Prueba2026!',cargo:'Mozo',salarioMensual:1});
+ const baja=await empleados.eliminar(1,nuevo._id);
+ assert.equal(baja.activo,false);
+ assert.equal((await empleados.obtener(1,nuevo._id)).activo,false);
+ assert.equal((await pool.execute('SELECT COUNT(*) cantidad FROM usuarios WHERE id=?',[nuevo._id]))[0][0].cantidad,1);
+ assert.equal((await pool.execute('SELECT COUNT(*) cantidad FROM empleados WHERE usuario_id=?',[nuevo._id]))[0][0].cantidad,1);
 });
 test('final: mensajes conservan contratos y toman identidad y rol de SQL',op,async()=>{
  const m=await mensajes.crear(2,{texto:'Mensaje SQL',remitente:3,remitenteRol:'Mozo'});assert.equal(m.remitente._id,'2');assert.equal(m.destinatario.rol,'SuperAdministrador');

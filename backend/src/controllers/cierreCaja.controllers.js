@@ -2,6 +2,7 @@ import { pool, getMySQLConnection } from '../database/mysql/pool.js';
 import { actor, positiveId, requireCondition as ensure } from '../database/mysql/transaction.js';
 import { cierreCajaService, fechaCaja, TURNOS, ROLES_CAJA, BILLETES } from '../services/mysql/cierresCaja.js';
 import { consultarPedidos } from './pedidos.controllers.js';
+import { movimientoCajaActivoSql } from '../database/mysql/softDeleteMarkers.js';
 
 const service = cierreCajaService(pool);
 async function lectura(req, work) {
@@ -48,8 +49,10 @@ async function consultarCierres(c, query = {}, usuario) {
     WHERE cp.cierre_id IN (${marcas}) ORDER BY pg.fecha_pago,pg.id`, ids);
   const [metodos] = await c.execute(`SELECT cp.cierre_id,pg.metodo_pago,COUNT(*) cantidad,SUM(pg.monto_aplicado) total
     FROM cierre_pagos cp JOIN pagos_pedido pg ON pg.id=cp.pago_id WHERE cp.cierre_id IN (${marcas}) GROUP BY cp.cierre_id,pg.metodo_pago`, ids);
-  const [movs] = await c.execute(`SELECT * FROM movimientos_caja WHERE cierre_id IN (${marcas}) ORDER BY fecha,id`, ids);
-  const [billetes] = await c.execute(`SELECT * FROM desglose_caja WHERE cierre_id IN (${marcas}) ORDER BY denominacion`, ids);
+  const [movs] = await c.execute(`SELECT m.* FROM movimientos_caja m WHERE m.cierre_id IN (${marcas})
+    AND ${movimientoCajaActivoSql('m.')} ORDER BY m.fecha,m.id`, ids);
+  const [billetes] = await c.execute(`SELECT * FROM desglose_caja WHERE cierre_id IN (${marcas})
+    AND cantidad>0 ORDER BY denominacion`, ids);
   return rows.map(caja => {
     const delCierre = items => items.filter(r => r.cierre_id === caja.id);
     const metodo = nombre => {

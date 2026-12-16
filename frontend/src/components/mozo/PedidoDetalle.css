@@ -496,6 +496,17 @@
   color: var(--app-accent-dark);
 }
 
+.detalle-footer .footer-btn.btn-cancelar-pedido {
+  border-color: rgba(180, 35, 24, 0.28);
+  background: #fff1f0;
+  color: #b42318;
+}
+
+.detalle-footer .footer-btn.btn-cancelar-pedido:hover {
+  background: #b42318;
+  color: #fff;
+}
+
 .btn-icon {
   font-size: 1.5rem;
 }

@@ -132,23 +132,25 @@ const Users = () => {
   const handleDeleteUser = async (id) => {
     const result = await Swal.fire({
       title: '¿Estás seguro?',
-      text: "No podrás revertir esta acción",
+      text: "Se desactivará el acceso y se conservarán sus datos e historial.",
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#667eea',
-      confirmButtonText: 'Sí, eliminar',
+      confirmButtonText: 'Sí, desactivar',
       cancelButtonText: 'Cancelar'
     });
 
     if (result.isConfirmed) {
       try {
-        await deleteUser(id);
-        setUsers(users.filter((user) => user.id !== id));
+        const usuarioDesactivado = await deleteUser(id);
+        setUsers((actuales) => actuales.map((user) => String(user.id) === String(id)
+          ? { ...user, ...usuarioDesactivado, activo: false }
+          : user));
         await Swal.fire({
           icon: 'success',
-          title: '¡Eliminado!',
-          text: 'Usuario eliminado correctamente',
+          title: 'Usuario desactivado',
+          text: 'Se conservaron los datos y el historial de la cuenta.',
           confirmButtonColor: '#667eea',
           timer: 2000
         });
@@ -241,6 +243,7 @@ const Users = () => {
                     <span className={`role-badge ${String(user.rol || '').toLowerCase()}`}>
                       {user.rol}
                     </span>
+                    {user.activo === false && <Chip label="Inactivo" size="small" sx={{ ml: 1 }} />}
                   </TableCell>
                   <TableCell>
                     {canEdit ? (
@@ -257,7 +260,7 @@ const Users = () => {
                           className="delete-button"
                           onClick={() => handleDeleteUser(user.id)}
                         >
-                          🗑️ Eliminar
+                          ⏸️ Desactivar
                         </Button>
                       </div>
                     ) : (

@@ -12,7 +12,8 @@ import {
 import AutorenewIcon from '@mui/icons-material/Autorenew';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LockResetIcon from '@mui/icons-material/LockReset';
-import { getAllUsers, resetUserPassword } from '../helpers/queriesUsuarios';
+import { getAllUsers, resetUserPassword, updateUserStatus } from '../helpers/queriesUsuarios';
+import useUserStore from '../store/useUserStore';
 import './AdminPage.css';
 import './AdminPasswordResets.css';
 
@@ -27,6 +28,9 @@ const temporaryPassword = () => {
 };
 
 const AdminPasswordResets = () => {
+  const { user: currentUser } = useUserStore();
+  const isSuperAdmin = currentUser?.role === 'SuperAdministrador';
+  const currentUserId = String(currentUser?.id || currentUser?._id || '');
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -39,6 +43,8 @@ const AdminPasswordResets = () => {
   const [modalSuccess, setModalSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [statusUpdating, setStatusUpdating] = useState(null);
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -141,13 +147,33 @@ const AdminPasswordResets = () => {
     }
   };
 
+  const handleToggleStatus = async targetUser => {
+    setStatusUpdating(targetUser.id);
+    setActionError('');
+    try {
+      const updatedUser = await updateUserStatus(targetUser.id, !targetUser.activo);
+      if (!updatedUser) throw new Error('El servidor no devolvió el usuario actualizado.');
+      setUsers(currentUsers => currentUsers.map(user => (
+        user.id === targetUser.id ? updatedUser : user
+      )));
+    } catch (error) {
+      setActionError(error.response?.data?.mensaje || error.message || 'No se pudo actualizar el estado del usuario.');
+    } finally {
+      setStatusUpdating(null);
+    }
+  };
+
   return (
     <section className="admin-page admin-password-resets">
       <header className="password-resets-heading">
         <div>
           <span className="password-resets-eyebrow">Administración de cuentas</span>
-          <h1>Usuarios y contraseñas</h1>
-          <p>Consultá el estado de cada cuenta y asigná una nueva contraseña cuando sea necesario.</p>
+          <h1>{isSuperAdmin ? 'Usuarios y contraseñas' : 'Administración de usuarios'}</h1>
+          <p>
+            {isSuperAdmin
+              ? 'Consultá el estado de cada cuenta y asigná una nueva contraseña cuando sea necesario.'
+              : 'Activá o desactivá las cuentas del personal operativo.'}
+          </p>
         </div>
         <Chip
           className="password-resets-count"
@@ -159,7 +185,11 @@ const AdminPasswordResets = () => {
         <div className="password-resets-toolbar">
           <div>
             <h2>Usuarios registrados</h2>
-            <p>Las contraseñas actuales nunca se muestran.</p>
+            <p>
+              {isSuperAdmin
+                ? 'Las contraseñas actuales nunca se muestran.'
+                : 'Solo se muestran cuentas de Cajero, Mozo y Encargado de cocina.'}
+            </p>
           </div>
           <TextField
             className="password-resets-search"
@@ -173,6 +203,7 @@ const AdminPasswordResets = () => {
         </div>
 
         {loadError && <div className="password-resets-alert error" role="alert">{loadError}</div>}
+        {actionError && <div className="password-resets-alert error" role="alert">{actionError}</div>}
         {loading ? (
           <div className="password-resets-state" role="status">
             <CircularProgress size={26} />
@@ -187,7 +218,7 @@ const AdminPasswordResets = () => {
                   <th scope="col">Correo electrónico</th>
                   <th scope="col">Rol</th>
                   <th scope="col">Estado</th>
-                  <th scope="col">Acción</th>
+                  <th scope="col">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -208,14 +239,31 @@ const AdminPasswordResets = () => {
                       </span>
                     </td>
                     <td data-label="Acción">
-                      <Button
-                        className="password-resets-action"
-                        variant="contained"
-                        startIcon={<LockResetIcon />}
-                        onClick={() => openReset(user)}
-                      >
-                        Restablecer
-                      </Button>
+                      <div className="password-resets-row-actions">
+                        <Button
+                          className="password-resets-status-toggle"
+                          variant="outlined"
+                          onClick={() => handleToggleStatus(user)}
+                          disabled={statusUpdating === user.id || (
+                            isSuperAdmin && currentUserId === String(user.id) && user.activo
+                          )}
+                          aria-label={`${user.activo ? 'Desactivar' : 'Activar'} cuenta de ${user.nombreCompleto}`}
+                        >
+                          {statusUpdating === user.id
+                            ? 'Guardando...'
+                            : user.activo ? 'Desactivar' : 'Activar'}
+                        </Button>
+                        {isSuperAdmin && (
+                          <Button
+                            className="password-resets-action"
+                            variant="contained"
+                            startIcon={<LockResetIcon />}
+                            onClick={() => openReset(user)}
+                          >
+                            Restablecer
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

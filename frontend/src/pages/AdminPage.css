@@ -297,6 +297,19 @@
   box-shadow: 0 4px 15px rgba(79, 34, 43, 0.4) !important;
 }
 
+.availability-toggle-button {
+  min-width: 100px !important;
+  border-color: var(--app-accent) !important;
+  border-radius: 20px !important;
+  color: var(--app-accent) !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+}
+
+.availability-toggle-button:hover {
+  background: rgba(100, 47, 58, 0.08) !important;
+}
+
 .delete-button {
   background: linear-gradient(135deg, var(--app-accent-dark), var(--app-ink-soft)) !important;
   color: white !important;
@@ -422,6 +435,7 @@
   }
 
   .edit-button,
+  .availability-toggle-button,
   .delete-button {
     width: 100%;
   }

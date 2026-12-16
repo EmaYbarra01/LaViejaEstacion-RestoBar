@@ -6,13 +6,10 @@ import {
     crearUsuario,
     actualizarUsuario,
     restablecerPasswordUsuario,
+    actualizarEstadoUsuario,
     eliminarUsuario,
     login,
     getMe
-    // TODO: Implementar estas funciones en usuarios.controllers.js
-    // activarDesactivarUsuario,
-    // cambiarPassword,
-    // obtenerPerfil
 } from '../controllers/usuarios.controllers.js';
 import validarUsuario from '../helpers/validarUsuario.js';
 import verificarToken from '../auth/token-verify.js';
@@ -30,9 +27,9 @@ const router = Router();
 router.post('/login', login);
 router.get('/me', verificarToken, getMe);
 
-// La administración de cuentas y sus datos queda reservada al SuperAdministrador.
-router.get('/usuarios', verificarToken, verificarRol(['SuperAdministrador']), obtenerUsuarios);
-router.get('/usuarios/rol/:rol', verificarToken, verificarRol(['SuperAdministrador']), obtenerUsuariosPorRol);
+// Gerencia y SuperAdministrador pueden gestionar el estado de las cuentas.
+router.get('/usuarios', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), obtenerUsuarios);
+router.get('/usuarios/rol/:rol', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), obtenerUsuariosPorRol);
 // router.get('/usuarios/perfil', verificarToken, obtenerPerfil); // TODO: Implementar obtenerPerfil en el controlador
 router.get('/usuarios/:id', verificarToken, verificarRol(['SuperAdministrador']), obtenerUnUsuario);
 
@@ -45,12 +42,14 @@ router.patch(
     verificarRol(['SuperAdministrador']),
     restablecerPasswordUsuario
 );
+router.patch(
+    '/usuarios/:id/estado',
+    verificarToken,
+    verificarRol(['SuperAdministrador', 'Gerente']),
+    actualizarEstadoUsuario
+);
 
 // Eliminar usuario (Solo Administrador)
 router.delete('/usuarios/:id', verificarToken, verificarRol(['SuperAdministrador']), eliminarUsuario);
-
-// TODO: Implementar estas rutas cuando se implementen las funciones
-// HU12: Activar/desactivar usuario
-// router.patch('/usuarios/:id/estado', verificarToken, verificarRol(['SuperAdministrador', 'Gerente']), activarDesactivarUsuario);
 
 export default router;    

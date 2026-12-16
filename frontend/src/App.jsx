@@ -17,6 +17,7 @@ import Mozo from "./pages/Mozo";
 import SupervisionPedidos from "./pages/SupervisionPedidos";
 import CocinaView from "./pages/CocinaView";
 import Caja from "./pages/Caja";
+import CajaCarta from "./pages/CajaCarta";
 import HistorialCierres from "./pages/HistorialCierres";
 import HistorialMesas from "./pages/HistorialMesas";
 import "./App.css";
@@ -143,6 +144,17 @@ function App() {
               </EmployeePanelLayout>
             </ProtectedRoute>
           } />
+          <Route path="/caja/carta" element={
+            <ProtectedRoute role={["Cajero"]}>
+              <EmployeePanelLayout
+                isNightMode={isNightMode}
+                onToggleNightMode={() => setIsNightMode((current) => !current)}
+                roleType="Cajero"
+              >
+                <CajaCarta />
+              </EmployeePanelLayout>
+            </ProtectedRoute>
+          } />
           <Route path="/caja" element={
             <ProtectedRoute role={["Cajero", "Gerente", "SuperAdministrador"]}>
               <EmployeePanelLayout isNightMode={isNightMode} onToggleNightMode={() => setIsNightMode((current) => !current)} roleType="Cajero">
@@ -204,7 +216,7 @@ function App() {
               </ProtectedRoute>
             } />
             <Route path="usuarios" element={
-              <ProtectedRoute role={["SuperAdministrador"]}>
+              <ProtectedRoute role={["SuperAdministrador", "Gerente"]}>
                 <AdminPasswordResets />
               </ProtectedRoute>
             } />

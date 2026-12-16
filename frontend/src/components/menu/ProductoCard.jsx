@@ -13,8 +13,6 @@ const ProductoCard = ({ producto, onSelect }) => {
   const [imageError, setImageError] = useState(false);
   const stock = Number(producto.stock || 0);
   const disponible = producto.disponible !== false && stock > 0;
-  const agotado = stock <= 0;
-  const stockBajo = stock > 0 && Number(producto.stockMinimo || 0) >= stock;
 
   const getImageUrl = () => {
     if (!producto.imagenUrl || imageError) {
@@ -41,10 +39,8 @@ const ProductoCard = ({ producto, onSelect }) => {
       </div>
       <p className="mv-card-desc">{producto.descripcion}</p>
       <div className="mv-card-foot pd-card-foot">
-        {agotado ? (
-          <span className="mv-badge mv-badge-off">Sin stock</span>
-        ) : disponible ? (
-          <span className={`mv-badge ${stockBajo ? 'pd-badge-low' : ''}`}>Disponible</span>
+        {disponible ? (
+          <span className="mv-badge">Disponible</span>
         ) : (
           <span className="mv-badge mv-badge-off">No disponible</span>
         )}

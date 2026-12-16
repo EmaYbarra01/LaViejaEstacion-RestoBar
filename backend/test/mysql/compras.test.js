@@ -39,13 +39,32 @@ scenario('compras: carga inicial, permisos, filtros parametrizados y totales del
   await assert.rejects(service.obtener(2,'abc'),/Identificador/);
   await assert.rejects(service.listar(2,{fechaInicio:'2026-02-30'}),/Fecha/);
 });
-scenario('compras: edición recalcula total y eliminación conserva integridad',async()=>{
+scenario('compras: edición y cancelación conservan las filas de historial',async()=>{
   const compra=await service.crear(2,datos());
   const editada=await service.actualizar(2,compra.id,{productos:[{nombre:'Una caja',productoId:1,cantidad:1,unidadMedida:'Caja',factorStock:24,precioUnitario:15000}],impuestos:{iva:{porcentaje:10}}});
   assert.equal(editada.total,16500);
-  await service.eliminar(2,compra.id);await assert.rejects(service.obtener(2,compra.id),e=>e.status===404);
+  const eliminada=await service.eliminar(2,compra.id);
+  assert.equal(eliminada.estado,'Cancelada');
+  assert.equal((await service.obtener(2,compra.id)).productos.length,1);
+  assert.ok(!(await service.listar(2)).some(item=>item.id===compra.id));
+  assert.ok((await service.listar(2,{estado:'Cancelada'})).some(item=>item.id===compra.id));
   await assert.rejects(service.crear(2,datos({productos:[{nombre:'Caja sin conversión',productoId:1,cantidad:1,unidadMedida:'Caja',precioUnitario:2}]})),/factorStock/);
   const unidad=await service.crear(2,datos({productos:[{nombre:'Unidad',productoId:1,cantidad:1,unidadMedida:'Unidad',precioUnitario:2}]}));assert.equal(unidad.productos[0].factorStock,1);
+});
+scenario('compras: quitar un renglón cancela la versión anterior y crea una nueva sin borrar detalles',async()=>{
+  const original=await service.crear(2,datos({productos:[
+    {nombre:'Caja A',productoId:1,cantidad:1,unidadMedida:'Unidad',precioUnitario:10},
+    {nombre:'Caja B',productoId:2,cantidad:1,unidadMedida:'Unidad',precioUnitario:20}
+  ]}));
+  const reemplazo=await service.actualizar(2,original.id,{productos:[
+    {nombre:'Caja A',productoId:1,cantidad:1,unidadMedida:'Unidad',precioUnitario:10}
+  ]});
+  assert.notEqual(reemplazo.id,original.id);
+  assert.equal((await service.obtener(2,original.id)).estado,'Cancelada');
+  assert.equal((await service.obtener(2,original.id)).productos.length,2);
+  assert.equal(reemplazo.productos.length,1);
+  const [[detalleAnterior]]=await db.execute('SELECT COUNT(*) cantidad FROM detalle_compra WHERE compra_id=?',[original.id]);
+  assert.equal(detalleAnterior.cantidad,2);
 });
 scenario('compras: parcial y completa suman únicamente el incremento; reintentar no duplica stock',async()=>{
   const [[antes]]=await db.query('SELECT stock FROM productos WHERE id=1');

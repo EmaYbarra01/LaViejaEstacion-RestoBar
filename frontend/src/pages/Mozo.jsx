@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import './Mozo.css';
@@ -31,6 +31,21 @@ const Mozo = () => {
   const [busqueda, setBusqueda] = useState('');
   const [error, setError] = useState(null);
   const [notification, setNotification] = useState(null);
+  const notificationSequence = useRef(0);
+  const notificationTimer = useRef(null);
+  const mostrarNotificacion = useCallback((message, type, duration = 3000) => {
+    if (notificationTimer.current) clearTimeout(notificationTimer.current);
+    const id = ++notificationSequence.current;
+    setNotification({ id, message, type, duration });
+    notificationTimer.current = setTimeout(() => {
+      setNotification(current => current?.id === id ? null : current);
+      if (notificationSequence.current === id) notificationTimer.current = null;
+    }, duration);
+  }, []);
+
+  useEffect(() => () => {
+    if (notificationTimer.current) clearTimeout(notificationTimer.current);
+  }, []);
 
   useEffect(() => {
     const vista = ['pedidos', 'menu', 'cuenta'].includes(searchParams.get('vista'))
@@ -70,11 +85,7 @@ const Mozo = () => {
             : mesa
         )
       );
-      setNotification({
-        message: `Mesa ${data.numeroMesa} ahora está ${data.estado}`,
-        type: 'info'
-      });
-      setTimeout(() => setNotification(null), 3000);
+      mostrarNotificacion(`Mesa ${data.numeroMesa} ahora está ${data.estado}`, 'info');
     };
 
     // Actualización de productos (stock)
@@ -87,11 +98,7 @@ const Mozo = () => {
         });
         return Array.from(productosMap.values());
       });
-      setNotification({
-        message: 'Stock de productos actualizado',
-        type: 'success'
-      });
-      setTimeout(() => setNotification(null), 3000);
+      mostrarNotificacion('Stock de productos actualizado', 'success');
     };
 
     // Nuevo pedido creado
@@ -99,22 +106,35 @@ const Mozo = () => {
       console.log('🔄 Nuevo pedido creado, recargando lista...');
       cargarPedidosAbiertos();
       cargarMesas();
-      setNotification({
-        message: 'Nuevo pedido creado',
-        type: 'success'
-      });
-      setTimeout(() => setNotification(null), 3000);
+      mostrarNotificacion('Nuevo pedido creado', 'success');
     };
 
     // Estado de pedido actualizado
     const handlePedidoActualizado = (data) => {
       console.log('🔄 Estado de pedido actualizado:', data);
       cargarPedidosAbiertos();
-      setNotification({
-        message: `Pedido actualizado: ${data.estado}`,
-        type: 'info'
-      });
-      setTimeout(() => setNotification(null), 3000);
+      if (data.estado !== 'Listo') {
+        mostrarNotificacion(`Pedido actualizado: ${data.estado}`, 'info');
+      }
+    };
+
+    const handlePedidoListo = (data) => {
+      const pedido = data?.pedido || data || {};
+      if (pedido.estado && pedido.estado !== 'Listo') return;
+
+      cargarPedidosAbiertos();
+      const referencia = pedido.numeroMesa
+        ? `de la Mesa ${pedido.numeroMesa}`
+        : pedido.numeroPedido
+          ? `#${pedido.numeroPedido}`
+          : '';
+      mostrarNotificacion(
+        referencia
+          ? `¡El pedido ${referencia} está listo para entregar!`
+          : '¡Hay un pedido listo para entregar!',
+        'success',
+        7000
+      );
     };
 
     // Suscribirse a eventos
@@ -122,6 +142,7 @@ const Mozo = () => {
     on('productos-actualizados', handleProductosActualizados);
     on('nuevo-pedido-cocina', handleNuevoPedido);
     on('pedido-actualizado', handlePedidoActualizado);
+    on('pedido-listo', handlePedidoListo);
 
     // Cleanup
     return () => {
@@ -129,8 +150,9 @@ const Mozo = () => {
       off('productos-actualizados', handleProductosActualizados);
       off('nuevo-pedido-cocina', handleNuevoPedido);
       off('pedido-actualizado', handlePedidoActualizado);
+      off('pedido-listo', handlePedidoListo);
     };
-  }, [on, off]);
+  }, [on, off, mostrarNotificacion]);
 
   const cargarPedidosAbiertos = async () => {
     try {
@@ -326,7 +348,6 @@ const Mozo = () => {
   };
 
   const menuAgrupado = productos
-    .filter((producto) => producto.disponible !== false)
     .reduce((grupos, producto) => {
       const categoria = normalizarCategoria(producto.categoria);
 
@@ -526,24 +547,24 @@ const Mozo = () => {
               <p>Explorá el catálogo por secciones para cargar pedidos más rápido.</p>
             </div>
             <div className="menu-hero-badge">
-              {productos.filter((producto) => producto.disponible !== false).length} productos activos
+              {productos.filter((producto) => producto.disponible === true).length} productos activos
             </div>
           </div>
           
           <div className="menu-sections">
-            {productos.filter((producto) => producto.disponible !== false).length === 0 ? (
+            {productos.length === 0 ? (
               <div className="no-productos">
-                <p>No hay productos disponibles</p>
+                <p>No hay productos en el menú</p>
               </div>
             ) : (
               ordenMenu
                 .filter((categoria) => (menuAgrupado[categoria] || []).length > 0)
                 .map((categoria) => (
-                  <section key={categoria} className="menu-section">
-                    <div className="menu-section-header">
+                  <details key={categoria} className="menu-section">
+                    <summary className="menu-section-header">
                       <h3>{categoria}</h3>
                       <span>{menuAgrupado[categoria].length} items</span>
-                    </div>
+                    </summary>
 
                     <div className="productos-lista-view">
                       {menuAgrupado[categoria].map((producto) => (
@@ -557,6 +578,9 @@ const Mozo = () => {
                             <div className="producto-meta">
                               <span className="producto-categoria">{normalizarCategoria(producto.categoria)}</span>
                               <span className="producto-stock">Stock: {producto.stock}</span>
+                              <span className={`producto-disponibilidad ${producto.disponible === true ? 'disponible' : 'no-disponible'}`}>
+                                {producto.disponible === true ? 'Disponible' : 'No disponible'}
+                              </span>
                             </div>
                           </div>
                           <div className="producto-precio-view">
@@ -565,7 +589,7 @@ const Mozo = () => {
                         </div>
                       ))}
                     </div>
-                  </section>
+                  </details>
                 ))
             )}
           </div>
@@ -672,8 +696,10 @@ const Mozo = () => {
       {/* Notificación de Socket.io */}
       {notification && (
         <SocketNotification
+          key={notification.id}
           message={notification.message}
           type={notification.type}
+          duration={notification.duration}
         />
       )}
     </div>

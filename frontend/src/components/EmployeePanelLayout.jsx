@@ -39,6 +39,7 @@ const links = {
   ],
   Cajero: [
     ['/caja', 'Cobros'],
+    ['/caja/carta', 'Carta'],
     ['/caja/historial-mesas', 'Historial Mesas']
   ]
 };
@@ -53,6 +54,7 @@ const getPanelTitle = (pathname, roleType, role) => {
   if (pathname.startsWith('/admin/empleados')) return 'Empleados';
   if (pathname.startsWith('/admin/usuarios')) return 'Usuarios';
   if (pathname.startsWith('/admin/reportes')) return 'Reportes';
+  if (pathname.startsWith('/caja/carta')) return 'Carta';
   if (pathname.startsWith('/admin/dashboard') || pathname === '/admin') {
     return normalizeRole(role) === 'superadministrador' ? 'Administración' : 'Gerencia';
   }
@@ -87,7 +89,6 @@ function EmployeePanelLayout({
   const canViewSales = ['superadministrador', 'gerente'].includes(normalizedRole);
   const managementLinks = links.admin.filter(([path]) => (
     (path !== '/admin/empleados' || isManagement)
-    && (path !== '/admin/usuarios' || normalizedRole === 'superadministrador')
     && (path !== '/admin/sales' || canViewSales)
   ));
   const panelLinks = isManagement

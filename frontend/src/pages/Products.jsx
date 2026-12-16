@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { getAllProducts, createProduct, updateProduct, checkProductNameExists } from "../helpers/queriesProductos";
+import {
+  getAllProducts,
+  createProduct,
+  updateProduct,
+  updateProductAvailability,
+  checkProductNameExists
+} from "../helpers/queriesProductos";
 import ProductFormModal from "../crud/products/ProductFormModal";
 import {
   Button,
@@ -31,6 +37,7 @@ const Products = () => {
   const [filterName, setFilterName] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
   const [productsError, setProductsError] = useState('');
+  const [availabilityUpdating, setAvailabilityUpdating] = useState(null);
 
   const [form, setForm] = useState({
     name: "",
@@ -102,14 +109,13 @@ const Products = () => {
 
     const stockValue = Number(form?.stock ?? 0);
     const estadoActual = form?.available !== false;
-    const nuevoEstado = stockValue > 0 ? true : estadoActual;
     const normalizedForm = {
       ...form,
       stock: stockValue,
       minimumStock: Number(form?.minimumStock ?? 0),
       price: Number(form?.price ?? 0),
       cost: Number(form?.cost ?? 0),
-      available: nuevoEstado
+      available: estadoActual
     };
     
     try {
@@ -120,7 +126,7 @@ const Products = () => {
             product?.id === form?.id ? {
               ...(updatedProduct || normalizedForm),
               stock: Number(updatedProduct?.stock ?? stockValue),
-              available: stockValue > 0 ? true : nuevoEstado
+              available: updatedProduct?.available ?? normalizedForm.available
             } : product
           )
         );
@@ -189,6 +195,36 @@ const Products = () => {
       available: product?.available !== false
     });
     handleOpenModal();
+  };
+
+  const handleToggleAvailability = async (product) => {
+    const available = product.available === false;
+    setAvailabilityUpdating(product.id);
+    try {
+      const updatedProduct = await updateProductAvailability(product.id, available);
+      if (!updatedProduct) throw new Error('El servidor no devolvió el producto actualizado');
+      setProducts((currentProducts) => currentProducts.map((current) => (
+        current.id === product.id ? updatedProduct : current
+      )));
+      await Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: available ? 'Producto activado' : 'Producto desactivado',
+        showConfirmButton: false,
+        timer: 1800
+      });
+    } catch (err) {
+      console.error('Error al cambiar disponibilidad:', err);
+      await Swal.fire({
+        title: 'No se pudo actualizar',
+        text: err.response?.data?.mensaje || err.message || 'Intente nuevamente.',
+        icon: 'error',
+        confirmButtonColor: '#642f3a'
+      });
+    } finally {
+      setAvailabilityUpdating(null);
+    }
   };
 
   const categories = [...new Set(
@@ -353,7 +389,8 @@ const Products = () => {
                   const minimumStock = Number(product?.minimumStock ?? 0);
                   const isOutOfStock = stock <= 0;
                   const isLowStock = stock > 0 && stock <= minimumStock;
-                  const isAvailable = stock > 0;
+                  const isEnabled = product?.available !== false;
+                  const isAvailable = isEnabled && stock > 0;
 
                   return (
                 <TableRow key={product.id} sx={{ 
@@ -403,11 +440,9 @@ const Products = () => {
                     )}
                   </TableCell>
                   <TableCell>
-                    {isAvailable ? (
-                      <span style={{ color: '#8a6a2f', fontWeight: 'bold' }}>Disponible</span>
-                    ) : (
-                      <span style={{ color: '#d32f2f', fontWeight: 'bold' }}>No disponible</span>
-                    )}
+                    <span style={{ color: isAvailable ? '#8a6a2f' : '#d32f2f', fontWeight: 'bold' }}>
+                      {!isEnabled ? 'No disponible' : isOutOfStock ? 'Sin stock' : 'Disponible'}
+                    </span>
                   </TableCell>
                   <TableCell>
                     {canEdit ? (
@@ -419,6 +454,18 @@ const Products = () => {
                           size="small"
                         >
                           Editar
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          className="availability-toggle-button"
+                          onClick={() => handleToggleAvailability(product)}
+                          disabled={availabilityUpdating === product.id}
+                          size="small"
+                          aria-label={`${isEnabled ? 'Desactivar' : 'Activar'} ${product.name}`}
+                        >
+                          {availabilityUpdating === product.id
+                            ? 'Guardando...'
+                            : isEnabled ? 'Desactivar' : 'Activar'}
                         </Button>
                       </div>
                     ) : (

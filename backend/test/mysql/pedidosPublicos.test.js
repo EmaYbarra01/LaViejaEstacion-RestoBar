@@ -27,6 +27,36 @@ test('públicos: permite domicilios sin email del cliente',()=>{
  assert.equal(validarPedidoPublico(pedido).cliente.email,'');
  assert.throws(()=>validarPedidoPublico(datos({cliente:{...datos().cliente,email:'no-es-email'}})),/Email inválido/);
 });
+test('públicos: rechaza productos desactivados aunque conserven stock',async()=>{
+ const body=datos({solicitudId:'producto-desactivado'});
+ const huella=validarPedidoPublico(body).huella;
+ let rollback=false;
+ let stockUpdated=false;
+ const connection={
+  query:async()=>[[]],
+  execute:async sql=>{
+   if(sql.startsWith('INSERT INTO pedidos_publicos'))return [{affectedRows:1}];
+   if(sql.startsWith('SELECT huella,pedido_id'))return [[{huella,pedido_id:null}]];
+   if(sql.includes('FROM productos p'))return [[{id:1,nombre:'Producto de prueba',stock:5,disponible:0}]];
+   if(sql.startsWith('UPDATE productos')) {
+    stockUpdated=true;
+    return [{affectedRows:1}];
+   }
+   throw new Error(`Consulta inesperada: ${sql}`);
+  },
+  beginTransaction:async()=>{},
+  commit:async()=>{},
+  rollback:async()=>{rollback=true;},
+  release:()=>{}
+ };
+ const publicos=pedidosPublicosService({getConnection:async()=>connection});
+ await assert.rejects(
+  publicos.crear(body),
+  error=>error.status===400 && /no está disponible/i.test(error.message)
+ );
+ assert.equal(rollback,true);
+ assert.equal(stockUpdated,false);
+});
 const enabled=process.env.MYSQL_TESTS==='1';
 let db,publicos,internos,reportes;
 before(async()=>{

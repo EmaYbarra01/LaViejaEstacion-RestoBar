@@ -1,5 +1,6 @@
 import { transaction, actor, positiveId, requireCondition as check } from '../../database/mysql/transaction.js';
 import { validarFecha } from './reservas.js';
+import { detallePedidoActivoSql, mesaActivaSql } from '../../database/mysql/softDeleteMarkers.js';
 
 const ROLES = ['SuperAdministrador', 'Gerente'];
 const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -59,7 +60,8 @@ async function ventas(db,query={}) {
   const ids=rows.map(r=>r.id);
   const [detalles]=await db.query(`SELECT d.*,cat.nombre categoria FROM detalle_pedido d
     JOIN productos pr ON pr.id=d.producto_id JOIN categorias cat ON cat.id=pr.categoria_id
-    WHERE d.pedido_id IN (${ids.map(()=>'?').join(',')}) ORDER BY d.pedido_id,d.orden`,ids);
+    WHERE d.pedido_id IN (${ids.map(()=>'?').join(',')}) AND ${detallePedidoActivoSql('d.')}
+    ORDER BY d.pedido_id,d.orden`,ids);
   const grupos=new Map();
   for(const d of detalles){if(!grupos.has(d.pedido_id))grupos.set(d.pedido_id,[]);grupos.get(d.pedido_id).push(d);}
   return rows.map(p=>{
@@ -189,7 +191,8 @@ async function tiemposCocina(db, query = {}) {
   where.unshift("p.fecha_listo IS NOT NULL", "p.estado <> 'Cancelado'");
   const [rows] = await db.execute(`SELECT d.nombre_historico producto, COUNT(DISTINCT p.id) pedidos,
     ROUND(AVG(TIMESTAMPDIFF(SECOND,inicio.fecha,p.fecha_listo))/60,2) minutosPromedioPedido
-    FROM pedidos p JOIN (SELECT DISTINCT pedido_id,producto_id,nombre_historico FROM detalle_pedido) d ON d.pedido_id=p.id
+    FROM pedidos p JOIN (SELECT DISTINCT pedido_id,producto_id,nombre_historico FROM detalle_pedido
+      WHERE ${detallePedidoActivoSql()}) d ON d.pedido_id=p.id
     JOIN (SELECT pedido_id,MIN(fecha) fecha FROM historial_estados_pedido
       WHERE estado='En Preparación' GROUP BY pedido_id) inicio ON inicio.pedido_id=p.id
     WHERE ${where.join(' AND ')} AND inicio.fecha<=p.fecha_listo
@@ -203,7 +206,7 @@ async function metricas(db,now,dia=diaArgentino(now)) {
     (SELECT COALESCE(SUM(pg.monto_aplicado),0) FROM pagos_pedido pg JOIN pedidos p ON p.id=pg.pedido_id WHERE p.estado='Cobrado' AND pg.fecha_pago>=? AND pg.fecha_pago<?) ventasHoy,
     (SELECT COUNT(*) FROM productos WHERE disponible=TRUE AND stock<=stock_minimo) productosStockBajo,
     (SELECT COUNT(*) FROM empleados e JOIN usuarios u ON u.id=e.usuario_id WHERE e.activo=TRUE AND u.activo=TRUE) empleadosActivos,
-    (SELECT COUNT(*) FROM mesas WHERE estado='Ocupada') mesasOcupadas,
+    (SELECT COUNT(*) FROM mesas WHERE estado='Ocupada' AND ${mesaActivaSql()}) mesasOcupadas,
     (SELECT COUNT(*) FROM pedidos WHERE activo=TRUE AND estado IN ('Pendiente','En Preparación')) pedidosPendientes,
     (SELECT COUNT(*) FROM pedidos WHERE activo=TRUE AND estado NOT IN ('Cobrado','Cancelado')) pedidosActivos,
     (SELECT COUNT(*) FROM reservas WHERE fecha=? AND estado IN ('Pendiente','Confirmada')) reservasHoy`,[inicio,fin,inicio,fin,dia]);
@@ -236,8 +239,8 @@ export function reportesService(pool) {
       }
     }
     const [[operacion]] = await db.execute(`SELECT
-      (SELECT COUNT(*) FROM mesas) mesasTotales,
-      (SELECT COUNT(*) FROM mesas WHERE estado='Ocupada') mesasOcupadas,
+      (SELECT COUNT(*) FROM mesas WHERE ${mesaActivaSql()}) mesasTotales,
+      (SELECT COUNT(*) FROM mesas WHERE estado='Ocupada' AND ${mesaActivaSql()}) mesasOcupadas,
       (SELECT COALESCE(SUM(p.total),0) FROM pedidos p
         WHERE p.activo=TRUE AND p.estado NOT IN ('Cobrado','Cancelado') AND p.mesa_id IS NOT NULL) importeMesasAbiertas,
       (SELECT COUNT(*) FROM pedidos p LEFT JOIN pedidos_publicos pub ON pub.pedido_id=p.id

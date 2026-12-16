@@ -47,7 +47,7 @@ router.get('/pedidos/caja/pendientes', verificarToken, verificarRol(['Cajero', '
 router.post('/pedidos/publico', crearPedidoPublico);
 router.post('/pedidos', verificarToken, crearPedido);
 
-// Los pedidos cargados no se pueden modificar.
+// Los pedidos solo se pueden modificar mientras sigan pendientes.
 // ⚠️ Temporalmente sin verificarRol
 router.put('/pedidos/:id', verificarToken, actualizarPedido);
 

@@ -84,6 +84,7 @@ async function autorizar(req, connection, roles) {
   if (roles && !roles.includes(rows[0].rol)) {
     throw errorPeticion('No tiene permiso para esta operación', 403);
   }
+  return { id, rol: rows[0].rol };
 }
 
 function texto(valor, nombre, maximo, obligatorio = true) {
@@ -151,8 +152,17 @@ async function buscar(connection, id) {
 }
 
 export const obtenerUsuarios = manejar(async (req, res, connection) => {
-  await autorizar(req, connection, ['SuperAdministrador']);
-  const [rows] = await connection.query(`${SELECT_USUARIOS} ORDER BY u.created_at DESC, u.id DESC`);
+  const actor = await autorizar(req, connection, ['SuperAdministrador', 'Gerente']);
+  const where = actor.rol === 'Gerente'
+    ? ' WHERE r.nombre IN (?, ?, ?)'
+    : '';
+  const params = actor.rol === 'Gerente'
+    ? ['Cajero', 'Mozo', 'EncargadoCocina']
+    : [];
+  const [rows] = await connection.execute(
+    `${SELECT_USUARIOS}${where} ORDER BY u.created_at DESC, u.id DESC`,
+    params
+  );
   return res.status(200).json(rows.map(datosPublicos));
 });
 
@@ -163,8 +173,11 @@ export const obtenerUnUsuario = manejar(async (req, res, connection) => {
 });
 
 export const obtenerUsuariosPorRol = manejar(async (req, res, connection) => {
-  await autorizar(req, connection, ['SuperAdministrador']);
+  const actor = await autorizar(req, connection, ['SuperAdministrador', 'Gerente']);
   const rol = texto(req.params.rol, 'Rol', 40);
+  if (actor.rol === 'Gerente' && !['Cajero', 'Mozo', 'EncargadoCocina'].includes(rol)) {
+    throw errorPeticion('No tiene permiso para consultar ese rol', 403);
+  }
   const [rows] = await connection.execute(
     `${SELECT_USUARIOS} WHERE r.nombre = ? AND u.activo = TRUE ORDER BY u.nombre, u.apellido`,
     [rol]
@@ -227,7 +240,8 @@ export const restablecerPasswordUsuario = manejar(async (req, res, connection) =
       [passwordHash, id]
     );
     await connection.execute(
-      'DELETE FROM recuperaciones_password WHERE usuario_id = ?',
+      `UPDATE recuperaciones_password SET usado_at = COALESCE(usado_at, UTC_TIMESTAMP(3))
+       WHERE usuario_id = ?`,
       [id]
     );
     await connection.commit();
@@ -237,6 +251,54 @@ export const restablecerPasswordUsuario = manejar(async (req, res, connection) =
   }
 
   return res.status(200).json({ mensaje: 'Contraseña restablecida correctamente' });
+});
+
+export const actualizarEstadoUsuario = manejar(async (req, res, connection) => {
+  const actor = await autorizar(req, connection, ['SuperAdministrador', 'Gerente']);
+  const id = idValido(req.params.id);
+  const activo = req.body?.activo;
+  if (typeof activo !== 'boolean') {
+    throw errorPeticion('Activo debe ser verdadero o falso');
+  }
+
+  await connection.beginTransaction();
+  try {
+    const [rows] = await connection.execute(`${SELECT_USUARIOS} WHERE u.id = ? FOR UPDATE`, [id]);
+    if (!rows.length) throw errorPeticion('Usuario no encontrado', 404);
+    const usuarioActualizado = rows[0];
+
+    if (actor.rol === 'Gerente' &&
+        !['Cajero', 'Mozo', 'EncargadoCocina'].includes(usuarioActualizado.rol)) {
+      throw errorPeticion('El gerente solo puede gestionar usuarios operativos', 403);
+    }
+    if (!activo && actor.id === id) {
+      throw errorPeticion('No podés desactivar tu propia cuenta', 409);
+    }
+    if (!activo && usuarioActualizado.rol === 'SuperAdministrador' &&
+        Number(usuarioActualizado.activo) === 1) {
+      const [administradoresActivos] = await connection.execute(
+        `SELECT u.id FROM usuarios u
+         INNER JOIN roles r ON r.id = u.rol_id
+         WHERE r.nombre = 'SuperAdministrador' AND u.activo = TRUE
+         FOR UPDATE`
+      );
+      if (administradoresActivos.length <= 1) {
+        throw errorPeticion('Debe permanecer al menos un SuperAdministrador activo', 409);
+      }
+    }
+
+    await connection.execute('UPDATE usuarios SET activo = ? WHERE id = ?', [activo, id]);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  }
+
+  const usuario = await buscar(connection, id);
+  return res.status(200).json({
+    mensaje: `Usuario ${activo ? 'activado' : 'desactivado'} correctamente`,
+    usuario
+  });
 });
 
 export const eliminarUsuario = manejar(async (req, res, connection) => {

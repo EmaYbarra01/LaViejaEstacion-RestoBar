@@ -1,4 +1,7 @@
 import { getMySQLConnection } from '../database/mysql/pool.js';
+import {
+  MESA_INACTIVA_PREFIX, codigoQrVisible, detallePedidoActivoSql, mesaActiva, mesaActivaSql,
+} from '../database/mysql/softDeleteMarkers.js';
 
 const ESTADOS = ['Libre', 'Ocupada', 'Reservada'];
 const ABIERTOS = "activo = TRUE AND estado NOT IN ('Cobrado','Cancelado')";
@@ -25,12 +28,14 @@ function datosMesa(m) {
   return {
     _id: String(m.id), id: String(m.id), numero: m.numero,
     capacidad: m.capacidad, estado: m.estado, ubicacion: m.ubicacion,
-    codigoQR: m.codigo_qr, createdAt: m.created_at, updatedAt: m.updated_at,
+    codigoQR: codigoQrVisible(m.codigo_qr), activo: mesaActiva(m),
+    createdAt: m.created_at, updatedAt: m.updated_at,
   };
 }
-async function buscar(c, id, bloquear = false) {
+async function buscar(c, id, bloquear = false, permitirInactiva = false) {
   const [rows] = await c.execute(`SELECT * FROM mesas WHERE id = ?${bloquear ? ' FOR UPDATE' : ''}`, [id]);
   if (!rows.length) throw errorPeticion('Mesa no encontrada', 404);
+  if (!permitirInactiva && !mesaActiva(rows[0])) throw errorPeticion('Mesa no encontrada', 404);
   return rows[0];
 }
 async function autorizar(req, c, roles = ['SuperAdministrador', 'Gerente']) {
@@ -77,6 +82,7 @@ function manejar(operacion) {
 }
 async function listado(c, filtro = {}) {
   const where = [], params = [];
+  if (!filtro.incluirInactivas) where.push(mesaActivaSql());
   if (filtro.estado) { where.push('estado=?'); params.push(estadoValido(filtro.estado)); }
   if (filtro.ubicacion) { where.push('ubicacion=?'); params.push(texto(filtro.ubicacion,'Ubicación',150)); }
   const [rows] = await c.execute(
@@ -99,6 +105,7 @@ async function pedidosActivos(c, mesas) {
     `SELECT d.*,pr.nombre nombre_actual,pr.precio precio_actual,cat.nombre categoria
      FROM detalle_pedido d JOIN productos pr ON pr.id=d.producto_id
      JOIN categorias cat ON cat.id=pr.categoria_id WHERE d.pedido_id IN (${q})
+       AND ${detallePedidoActivoSql('d.')}
      ORDER BY d.pedido_id,d.orden`, ids
   );
   const [eventos] = await c.execute(
@@ -140,7 +147,14 @@ async function comprobarEstado(c, mesaId, estado) {
   }
   return rows.length;
 }
-export const obtenerMesas = manejar(async (req, c) => ({ body: await listado(c, req.query || {}) }));
+export const obtenerMesas = manejar(async (req,c) => {
+  const incluirInactivas = req.query?.incluirInactivas;
+  if (incluirInactivas !== undefined && !['true', 'false'].includes(incluirInactivas)) {
+    throw errorPeticion('Filtro incluirInactivas inválido');
+  }
+  if (incluirInactivas === 'true') await autorizar(req, c);
+  return { body: await listado(c, { ...(req.query || {}), incluirInactivas: incluirInactivas === 'true' }) };
+});
 export const obtenerMesasDisponibles = manejar(async (req, c) => ({ body: await listado(c, { estado: 'Libre' }) }));
 export const obtenerMesasLibres = obtenerMesasDisponibles;
 export const obtenerMesasPorEstado = manejar(async (req, c) => ({ body: await listado(c, { estado: estadoValido(req.params.estado) }) }));
@@ -209,6 +223,21 @@ export const eliminarMesa = manejar(async (req,c) => {
   const id = entero(req.params.id,'Mesa'), mesa = datosMesa(await buscar(c,id,true));
   const [pendientes] = await c.execute(`SELECT id FROM pedidos WHERE mesa_id=? AND ${ABIERTOS} FOR UPDATE`,[id]);
   if (pendientes.length) throw errorPeticion('No se puede eliminar una mesa con pedidos pendientes',409);
-  await c.execute('DELETE FROM mesas WHERE id=?',[id]);
-  return { body:{mensaje:'Mesa eliminada correctamente',mesa} };
+  const [reservas] = await c.execute(
+    "SELECT id FROM reservas WHERE mesa_id=? AND estado IN ('Pendiente','Confirmada') FOR UPDATE", [id]
+  );
+  if (reservas.length) throw errorPeticion('No se puede desactivar una mesa con reservas pendientes o confirmadas',409);
+  const codigoQR = `${MESA_INACTIVA_PREFIX}${mesa.codigoQR}`;
+  await c.execute('UPDATE mesas SET codigo_qr=? WHERE id=?',[codigoQR,id]);
+  const desactivada = { ...mesa, activo: false };
+  return { body:{mensaje:'Mesa desactivada; se conservaron sus datos e historial',mesa:desactivada},notificar:desactivada };
+});
+export const activarMesa = manejar(async (req,c) => {
+  await autorizar(req,c);
+  const id = entero(req.params.id,'Mesa'), mesa = await buscar(c,id,true,true);
+  if (mesaActiva(mesa)) throw errorPeticion('La mesa ya está activa',409);
+  const codigoQR = codigoQrVisible(mesa.codigo_qr);
+  await c.execute('UPDATE mesas SET codigo_qr=? WHERE id=?',[codigoQR,id]);
+  const activada = datosMesa({ ...mesa, codigo_qr: codigoQR });
+  return { body:{mensaje:'Mesa activada correctamente',mesa:activada},notificar:activada };
 });

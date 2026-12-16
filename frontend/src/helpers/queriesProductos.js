@@ -16,7 +16,7 @@ const adaptProductFromBackend = (product) => {
     stock,
     minimumStock: product?.stockMinimo,
     unit: product?.unidadMedida,
-    available: stock > 0,
+    available: Boolean(product?.habilitado ?? product?.disponible),
     imgUrl: product?.imagenUrl,
     code: product?.codigo,
     createdAt: product?.createdAt,
@@ -29,8 +29,6 @@ const adaptProductFromBackend = (product) => {
  */
 const adaptProductToBackend = (product) => {
   const stock = Number(product?.stock ?? 0);
-  const estadoActual = product?.available !== false;
-  const nuevoEstado = stock > 0 ? true : estadoActual;
   const backendProduct = {
     nombre: product?.name,
     descripcion: product?.description || '',
@@ -40,7 +38,7 @@ const adaptProductToBackend = (product) => {
     stock,
     stockMinimo: parseInt(product?.minimumStock) || 0,
     unidadMedida: product?.unit || 'Unidad',
-    disponible: nuevoEstado,
+    disponible: product?.available !== false,
     imagenUrl: product?.imgUrl || '/images/productos/default.jpg',
     codigo: product?.code || '',
   };
@@ -116,6 +114,20 @@ export const updateProduct = async (id, productData) => {
     return adaptProductFromBackend(producto);
   } catch (error) {
     console.error('Error al actualizar producto:', error);
+    throw error;
+  }
+};
+
+export const updateProductAvailability = async (id, disponible) => {
+  try {
+    const response = await apiClient.patch(
+      `/productos/${id}/disponibilidad`,
+      { disponible },
+      { withCredentials: true }
+    );
+    return adaptProductFromBackend(response.data.producto || response.data);
+  } catch (error) {
+    console.error('Error al cambiar disponibilidad del producto:', error);
     throw error;
   }
 };

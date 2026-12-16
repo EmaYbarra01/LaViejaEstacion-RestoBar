@@ -12,13 +12,17 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
   const [pedidoActual, setPedidoActual] = useState(pedido);
   const [loading, setLoading] = useState(false);
   const pedidoGuardado = Boolean(pedidoActual._id || pedidoActual.id);
-  const puedeEditarPedido = !pedidoGuardado && !isReadOnly && pedidoActual.estado === 'Pendiente';
+  const puedeEditarPedido = !isReadOnly && pedidoActual.estado === 'Pendiente';
+  const puedeCancelarPedido = pedidoGuardado && !isReadOnly
+    && ['Pendiente', 'En Preparación', 'Listo'].includes(pedidoActual.estado);
 
   useEffect(() => {
     setPedidoActual(pedido);
   }, [pedido]);
 
   const normalizarPedido = (responseData) => responseData?.pedido || responseData;
+  const obtenerClaveItem = (item, index) => item._id || `item-${index}`;
+  const obtenerIdProducto = (item) => item.producto?._id || item.producto?.id || item.producto;
 
   const normalizarCategoria = (categoria = '') => {
     const texto = String(categoria).trim().toLowerCase();
@@ -42,7 +46,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
     return 'Otros';
   };
 
-  const actualizarCantidad = async (productoId, nuevaCantidad) => {
+  const actualizarCantidad = async (itemKey, nuevaCantidad) => {
     if (!puedeEditarPedido) return;
     if (nuevaCantidad < 1) return;
     
@@ -50,12 +54,11 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
       setLoading(true);
       const token = localStorage.getItem('token');
       
-      const productosActualizados = pedidoActual.productos.map(item => {
-        const id = item.producto?._id || item.producto;
+      const productosActualizados = pedidoActual.productos.map((item, index) => {
         return {
-          producto: id,
+          producto: obtenerIdProducto(item),
           nombre: item.nombre,
-          cantidad: id === productoId ? nuevaCantidad : item.cantidad,
+          cantidad: obtenerClaveItem(item, index) === itemKey ? nuevaCantidad : item.cantidad,
           precioUnitario: item.precioUnitario,
           observaciones: item.observaciones || ''
         };
@@ -83,11 +86,11 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
     }
   };
 
-  const eliminarProducto = async (productoId) => {
+  const eliminarProducto = async (itemKey) => {
     if (!puedeEditarPedido) return;
 
     const itemSeleccionado = pedidoActual.productos.find(
-      (item) => (item.producto?._id || item.producto) === productoId
+      (item, index) => obtenerClaveItem(item, index) === itemKey
     );
     
     const result = await Swal.fire({
@@ -114,9 +117,9 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
       const token = localStorage.getItem('token');
       
       const productosActualizados = pedidoActual.productos
-        .filter((item) => (item.producto?._id || item.producto?.id || item.producto) !== productoId)
+        .filter((item, index) => obtenerClaveItem(item, index) !== itemKey)
         .map((item) => ({
-          producto: item.producto?._id || item.producto?.id || item.producto,
+          producto: obtenerIdProducto(item),
           nombre: item.nombre,
           cantidad: item.cantidad,
           precioUnitario: item.precioUnitario,
@@ -155,11 +158,11 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
     }
   };
 
-  const editarObservacionProducto = async (productoId) => {
+  const editarObservacionProducto = async (itemKey) => {
     if (!puedeEditarPedido) return;
 
     const itemSeleccionado = pedidoActual.productos.find(
-      (item) => (item.producto?._id || item.producto) === productoId
+      (item, index) => obtenerClaveItem(item, index) === itemKey
     );
 
     if (!itemSeleccionado) return;
@@ -186,10 +189,10 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
       setLoading(true);
       const token = localStorage.getItem('token');
 
-      const productosActualizados = pedidoActual.productos.map((item) => {
-        if ((item.producto?._id || item.producto) === productoId) {
+      const productosActualizados = pedidoActual.productos.map((item, index) => {
+        if (obtenerClaveItem(item, index) === itemKey) {
           return {
-            producto: item.producto?._id || item.producto,
+            producto: obtenerIdProducto(item),
             nombre: item.nombre,
             cantidad: item.cantidad,
             precioUnitario: item.precioUnitario,
@@ -198,7 +201,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
         }
 
         return {
-          producto: item.producto?._id || item.producto,
+          producto: obtenerIdProducto(item),
           nombre: item.nombre,
           cantidad: item.cantidad,
           precioUnitario: item.precioUnitario,
@@ -289,6 +292,59 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
     } catch (error) {
       console.error('Error al marcar como entregado:', error);
     }
+  };
+
+  const cancelarPedido = async () => {
+    if (!puedeCancelarPedido || loading) return;
+
+    const { value: motivo } = await Swal.fire({
+      title: '¿Cancelar el pedido completo?',
+      text: 'Se devolverán los productos al inventario.',
+      input: 'textarea',
+      inputPlaceholder: 'Motivo de la cancelación',
+      inputAttributes: { maxlength: 200, rows: 3 },
+      inputValidator: (value) => {
+        if (!value?.trim()) return 'Escribe el motivo de la cancelación';
+        return undefined;
+      },
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Cancelar pedido',
+      cancelButtonText: 'Volver',
+      confirmButtonColor: '#b42318',
+      cancelButtonColor: '#6b7280'
+    });
+
+    if (!motivo) return;
+
+    let cancelado = false;
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      await axios.delete(`${API_URL}/pedidos/${pedidoActual._id}`, {
+        data: { motivo: motivo.trim() },
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      await Swal.fire({
+        title: 'Pedido cancelado',
+        text: 'El pedido se canceló y los productos volvieron al inventario.',
+        icon: 'success',
+        confirmButtonText: 'Aceptar'
+      });
+      cancelado = true;
+    } catch (error) {
+      console.error('Error al cancelar el pedido:', error);
+      Swal.fire({
+        title: 'Error',
+        text: error.response?.data?.mensaje || 'No se pudo cancelar el pedido',
+        icon: 'error',
+        confirmButtonText: 'Aceptar'
+      });
+    } finally {
+      setLoading(false);
+    }
+    if (cancelado) onClose();
   };
   
   const agregarItem = async () => {
@@ -448,7 +504,11 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
         <EntregaPedido pedido={pedidoActual} />
         {pedidoGuardado && (
           <p className="pedido-inmutable-aviso">
-            Los pedidos cargados ya no se pueden modificar.
+            {puedeEditarPedido
+              ? 'Podés editar los platos mientras el pedido siga pendiente.'
+              : isReadOnly
+                ? 'Modo Supervisión: este pedido es de solo lectura.'
+                : 'El pedido ya no está pendiente; sus platos no se pueden modificar.'}
           </p>
         )}
       <div className="resumen-financiero">
@@ -475,7 +535,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
         {/* Lista de productos */}
         <div className="productos-lista">
           {pedidoActual.productos && pedidoActual.productos.map((item, index) => (
-            <div className="producto-item producto-item-detalle" key={item.producto?._id || index}>
+            <div className="producto-item producto-item-detalle" key={obtenerClaveItem(item, index)}>
               <div className="producto-header">
                 <h3 className="producto-nombre">
                   {!puedeEditarPedido && `${item.cantidad}x `}
@@ -500,7 +560,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
                   <div className="cantidad-controles">
                     <button
                       className="btn-cantidad"
-                      onClick={() => actualizarCantidad(item.producto?._id || item.producto, item.cantidad - 1)}
+                      onClick={() => actualizarCantidad(obtenerClaveItem(item, index), item.cantidad - 1)}
                       disabled={loading || item.cantidad <= 1}
                     >
                       -1
@@ -508,7 +568,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
                     <span className="cantidad">{item.cantidad}</span>
                     <button
                       className="btn-cantidad"
-                      onClick={() => actualizarCantidad(item.producto?._id || item.producto, item.cantidad + 1)}
+                      onClick={() => actualizarCantidad(obtenerClaveItem(item, index), item.cantidad + 1)}
                       disabled={loading}
                     >
                       +1
@@ -519,7 +579,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
                     <button
                       className="btn-accion btn-editar-observacion"
                       title="Editar pedido"
-                      onClick={() => editarObservacionProducto(item.producto?._id || item.producto)}
+                      onClick={() => editarObservacionProducto(obtenerClaveItem(item, index))}
                       disabled={loading}
                     >
                       Editar
@@ -527,7 +587,7 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
                     <button
                       className="btn-accion btn-eliminar"
                       title="Eliminar"
-                      onClick={() => eliminarProducto(item.producto?._id || item.producto)}
+                      onClick={() => eliminarProducto(obtenerClaveItem(item, index))}
                       disabled={loading}
                     >
                       Eliminar
@@ -560,6 +620,16 @@ const PedidoDetalle = ({ pedido, productos = [], onClose, isReadOnly = false }) 
               </>
             )}
 
+            {puedeCancelarPedido && (
+              <button
+                className="footer-btn btn-cancelar-pedido"
+                onClick={cancelarPedido}
+                disabled={loading}
+              >
+                <span className="btn-icon">×</span>
+                <span>Cancelar pedido</span>
+              </button>
+            )}
           </div>
         )}
 
