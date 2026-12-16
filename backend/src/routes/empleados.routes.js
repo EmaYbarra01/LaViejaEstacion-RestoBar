@@ -81,7 +81,7 @@ router.patch(
   desactivarEmpleado
 );
 
-// Eliminar permanentemente un empleado (solo SuperAdministrador)
+// Desactivar un empleado conservando sus datos e historial (solo SuperAdministrador)
 router.delete(
   '/:id',
   verificarToken,

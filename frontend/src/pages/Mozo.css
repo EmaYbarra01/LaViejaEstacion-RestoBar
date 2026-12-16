@@ -636,7 +636,8 @@
   background: rgba(255, 250, 241, 0.92);
   border: 1px solid rgba(79, 34, 43, 0.16);
   border-radius: 18px;
-  padding: 1rem;
+  padding: 0;
+  overflow: hidden;
   box-shadow: 0 10px 24px rgba(79, 34, 43, 0.08);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -647,9 +648,28 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
+  padding: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.menu-section-header::-webkit-details-marker {
+  display: none;
+}
+
+.menu-section-header::after {
+  content: '+';
+  color: #4f222b;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.menu-section[open] > .menu-section-header {
   border-bottom: 1px solid rgba(79, 34, 43, 0.16);
+}
+
+.menu-section[open] > .menu-section-header::after {
+  content: '−';
 }
 
 .menu-section-header h3 {
@@ -673,6 +693,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+  padding: 1rem;
 }
 
 .producto-item-view {
@@ -737,6 +758,28 @@
 
 .producto-stock {
   color: #75605a;
+}
+
+.producto-disponibilidad {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.producto-disponibilidad.disponible {
+  border-color: #86c79b;
+  color: #14532d;
+  background: #e4f5e9;
+}
+
+.producto-disponibilidad.no-disponible {
+  border-color: #e5a0a0;
+  color: #7f1d1d;
+  background: #fde8e8;
 }
 
 .producto-precio-view {
@@ -1032,6 +1075,9 @@
 .employee-panel-night .menu-section-header {
   border-bottom-color: rgba(201, 169, 106, 0.24);
 }
+.employee-panel-night .menu-section-header::after {
+  color: #ead9b0;
+}
 .employee-panel-night .menu-section-header h3,
 .employee-panel-night .producto-info-view h4,
 .employee-panel-night .producto-precio-view {
@@ -1049,6 +1095,16 @@
 .employee-panel-night .producto-descripcion-small,
 .employee-panel-night .producto-stock {
   color: #d9c49a;
+}
+.employee-panel-night .producto-disponibilidad.disponible {
+  border-color: #318454;
+  color: #d1fae5;
+  background: #14532d;
+}
+.employee-panel-night .producto-disponibilidad.no-disponible {
+  border-color: #a64e4e;
+  color: #fee2e2;
+  background: #7f1d1d;
 }
 .employee-panel-night .producto-categoria {
   color: #241a14;

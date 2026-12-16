@@ -59,9 +59,10 @@ export function empleadosService(pool){return {
  // Desactivar personal también desactiva su acceso al sistema.
  await c.execute('UPDATE empleados SET activo=? WHERE usuario_id=?',[b.activo,id]);await c.execute('UPDATE usuarios SET activo=? WHERE id=?',[b.activo,id]);}
  return registro(c,id);});},
- async eliminar(usuario,id){return transaction(pool,async c=>{await permiso(c,usuario,true);id=positiveId(id);check(id!==Number(usuario),'No podés eliminar tu propia cuenta',409);const e=await registro(c,id);
- // Las claves foráneas impiden destruir pedidos, mensajes, jornadas o pagos.
- await c.execute('DELETE FROM empleados WHERE usuario_id=?',[id]);await c.execute('DELETE FROM usuarios WHERE id=?',[id]);return {nombre:`${e.usuario.nombre} ${e.usuario.apellido}`,cargo:e.cargo};});},
+ async eliminar(usuario,id){return transaction(pool,async c=>{await permiso(c,usuario,true);id=positiveId(id);check(id!==Number(usuario),'No podés desactivar tu propia cuenta',409);const e=await registro(c,id);
+ await c.execute('UPDATE empleados SET activo=FALSE WHERE usuario_id=?',[id]);
+ await c.execute('UPDATE usuarios SET activo=FALSE WHERE id=?',[id]);
+ return {...await registro(c,id),nombre:`${e.usuario.nombre} ${e.usuario.apellido}`,cargo:e.cargo,activo:false};});},
  async jornada(usuario,id,b,presente=true){return transaction(pool,async c=>{await permiso(c,usuario,true);id=positiveId(id);await c.execute('SELECT id FROM usuarios WHERE id=? FOR UPDATE',[id]);await registro(c,id,true);
  if(b.presente!==undefined){check(typeof b.presente==='boolean','Presente inválido');presente=b.presente;}
  const fecha=dia(b.fecha),entrada=texto(b.horaEntrada??'','Hora de entrada',5,false),salida=texto(b.horaSalida??'','Hora de salida',5,false);

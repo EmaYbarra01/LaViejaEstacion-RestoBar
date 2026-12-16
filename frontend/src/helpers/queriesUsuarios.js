@@ -85,13 +85,32 @@ export const resetUserPassword = async (id, newPassword) => {
   return response.data;
 };
 
+export const updateUserStatus = async (id, activo) => {
+  try {
+    const response = await axios.patch(
+      `${URL_USUARIOS}/${id}/estado`,
+      { activo },
+      {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+    return normalizeUser(response.data.usuario || response.data);
+  } catch (error) {
+    console.error('Error al cambiar el estado del usuario:', error);
+    throw error;
+  }
+};
+
 // Eliminar usuario
 export const deleteUser = async (id) => {
   try {
-    await axios.delete(`${URL_USUARIOS}/${id}`, {
+    const response = await axios.delete(`${URL_USUARIOS}/${id}`, {
       withCredentials: true
     });
-    return true;
+    return normalizeUser(response.data.usuario || response.data);
   } catch (error) {
     console.error('Error al eliminar usuario:', error);
     throw error;

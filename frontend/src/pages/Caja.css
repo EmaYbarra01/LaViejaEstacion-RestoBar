@@ -1206,13 +1206,13 @@
 
 .caja-heading p {
   margin: 0.15rem 0 0;
-  color: #6b7280;
+  color: #111827;
   font-size: 0.9rem;
 }
 
 .caja-live-summary {
   gap: 1rem;
-  color: #6b7280;
+  color: #111827;
   font-size: 0.9rem;
 }
 
@@ -1239,7 +1239,7 @@
   border: 1px solid #d1d5db;
   border-radius: 9px;
   background: #fff;
-  color: #6b7280;
+  color: #111827;
 }
 
 .caja-search input {
@@ -1252,13 +1252,18 @@
   font: inherit;
 }
 
+.caja-search input::placeholder {
+  color: #111827;
+  opacity: 1;
+}
+
 .caja-action-primary,
 .caja-action-secondary {
   padding: 0.65rem 0.9rem;
   border: 1px solid #d1d5db;
   border-radius: 9px;
   background: #fff;
-  color: #374151;
+  color: #111827;
   font: inherit;
   font-size: 0.88rem;
   font-weight: 650;
@@ -1280,7 +1285,7 @@
 .employee-page-content .caja-action-secondary,
 .employee-page-content .caja-external-order {
   background: #fff !important;
-  color: #374151 !important;
+  color: #111827 !important;
 }
 
 .caja-action-primary:hover,
@@ -1326,7 +1331,7 @@
 .caja-zone > h2,
 .caja-section-heading h2 {
   margin: 0;
-  color: #6b7280;
+  color: #111827;
   font-size: 0.82rem;
   font-weight: 750;
   letter-spacing: 0.045em;
@@ -1411,7 +1416,7 @@
 }
 
 .caja-table-card > span {
-  color: #6b7280;
+  color: #111827;
   font-size: 0.76rem;
 }
 
@@ -1419,14 +1424,14 @@
   padding: 0.13rem 0.4rem;
   border-radius: 999px;
   background: rgba(31, 41, 55, 0.07);
-  color: #4b5563;
+  color: #111827;
   font-size: 0.68rem;
 }
 
 .caja-empty-zone p,
 .caja-empty-inline {
   margin: 0.8rem 0 0;
-  color: #6b7280;
+  color: #111827;
   font-size: 0.87rem;
 }
 
@@ -1437,7 +1442,7 @@
 
 .caja-section-heading p {
   margin: 0.2rem 0 0;
-  color: #6b7280;
+  color: #111827;
   font-size: 0.8rem;
 }
 
@@ -1492,7 +1497,7 @@
 }
 
 .caja-external-order small {
-  color: #6b7280;
+  color: #111827;
   font-size: 0.76rem;
 }
 
@@ -1577,7 +1582,7 @@
 
 .caja-side-card-heading h2 {
   margin: 0;
-  color: #374151;
+  color: #111827;
   font-size: 0.92rem;
   line-height: 1.35;
 }
@@ -1587,14 +1592,14 @@
 }
 
 .caja-side-card-heading > span:first-child {
-  color: #6b7280;
+  color: #111827;
   font-size: 0.76rem;
   font-weight: 750;
   letter-spacing: 0.05em;
 }
 
 .caja-side-card-heading > strong {
-  color: #4b5563;
+  color: #111827;
   font-size: 0.82rem;
 }
 
@@ -1616,7 +1621,7 @@
 }
 
 .caja-metrics span {
-  color: #6b7280;
+  color: #111827;
   font-size: 0.68rem;
 }
 
@@ -1626,7 +1631,7 @@
 }
 
 .caja-metrics strong small {
-  color: #6b7280;
+  color: #111827;
   font-size: 0.7rem;
   font-weight: 500;
 }
@@ -1639,7 +1644,7 @@
   padding: 0.7rem;
   border-radius: 9px;
   background: #fff0e8;
-  color: #374151;
+  color: #111827;
 }
 
 .caja-open-total strong {
@@ -1673,7 +1678,7 @@
 
 .caja-ready-info span {
   overflow: hidden;
-  color: #6b7280;
+  color: #111827;
   font-size: 0.74rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1737,7 +1742,7 @@
 }
 
 .caja-reservation small {
-  color: #6b7280;
+  color: #111827;
   font-size: 0.74rem;
 }
 
@@ -1783,8 +1788,12 @@
 .employee-panel-night .caja-zone > h2,
 .employee-panel-night .caja-section-heading h2,
 .employee-panel-night .caja-section-heading p,
+.employee-panel-night .caja-empty-zone p,
+.employee-panel-night .caja-external-order small,
 .employee-panel-night .caja-side-card-heading > span:first-child,
+.employee-panel-night .caja-side-card-heading > strong,
 .employee-panel-night .caja-metrics span,
+.employee-panel-night .caja-metrics strong small,
 .employee-panel-night .caja-table-card > span,
 .employee-panel-night .caja-table-card > small,
 .employee-panel-night .caja-empty-inline,
@@ -1807,6 +1816,10 @@
 .employee-panel-night .caja-action-secondary {
   border-color: rgba(201, 169, 106, 0.34);
   background: #2f2320;
+  color: #f3e7cd;
+}
+
+.employee-panel-night .caja-search input::placeholder {
   color: #f3e7cd;
 }
 

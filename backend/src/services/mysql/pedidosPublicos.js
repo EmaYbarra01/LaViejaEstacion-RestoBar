@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { transaction, nextNumber, positiveId, requireCondition as check } from '../../database/mysql/transaction.js';
 import { esPedidoSoloBebidas } from './categorias.js';
+import { detallePedidoActivoSql, mesaActivaSql } from '../../database/mysql/softDeleteMarkers.js';
 
 function texto(value,max,nombre,requerido=false) {
   check(typeof value==='string' && value.trim().length<=max && (!requerido || value.trim()),`${nombre} inválido`);
@@ -53,7 +54,7 @@ export function pedidosPublicosService(pool) {
         if(solicitud.pedido_id)return {id:solicitud.pedido_id,creado:false};
         let mesa=null;
         if(v.tipoPedido==='Local') {
-          [[mesa]]=await db.execute('SELECT * FROM mesas WHERE numero=? FOR UPDATE',[v.numeroMesa]);
+          [[mesa]]=await db.execute(`SELECT * FROM mesas WHERE numero=? AND ${mesaActivaSql()} FOR UPDATE`,[v.numeroMesa]);
           check(mesa,'La mesa indicada no existe',404);
           check(mesa.estado==='Libre',
             mesa.estado==='Reservada'
@@ -66,7 +67,7 @@ export function pedidosPublicosService(pool) {
         for(const id of [...cantidades.keys()].sort((a,b)=>a-b)) {
           const [[p]]=await db.execute(`SELECT p.*,c.nombre categoria FROM productos p
             JOIN categorias c ON c.id=p.categoria_id WHERE p.id=? FOR UPDATE`,[id]);
-          check(p && (Number(p.stock) > 0 || p.disponible),'Uno de los productos no está disponible',400);
+          check(p && Number(p.disponible) === 1,'Uno de los productos no está disponible',400);
           check(Number(p.stock)>=cantidades.get(id),`Stock insuficiente para ${p.nombre}`,409);
           catalogo.set(id,p);
         }
@@ -81,12 +82,12 @@ export function pedidosPublicosService(pool) {
             VALUES(?,?,?,?,?,?,ROUND(?*?,2),?)`,[id,p.id,index+1,p.nombre,item.cantidad,p.precio,item.cantidad,p.precio,item.observaciones]);
         }
         for(const [producto,cantidad] of cantidades) {
-          await db.execute('UPDATE productos SET disponible=(stock-? > 0),stock=stock-? WHERE id=?',[cantidad,cantidad,producto]);
+          await db.execute('UPDATE productos SET stock=stock-? WHERE id=?',[cantidad,producto]);
           await db.execute(`INSERT INTO movimientos_stock(producto_id,pedido_id,cantidad,motivo,registrado_por_id)
             VALUES(?,?,?,'Pedido público creado',NULL)`,[producto,id,-cantidad]);
         }
-        await db.execute(`UPDATE pedidos SET subtotal=(SELECT SUM(subtotal) FROM detalle_pedido WHERE pedido_id=?),
-          total=(SELECT SUM(subtotal) FROM detalle_pedido WHERE pedido_id=?) WHERE id=?`,[id,id,id]);
+        await db.execute(`UPDATE pedidos SET subtotal=(SELECT SUM(subtotal) FROM detalle_pedido WHERE pedido_id=? AND ${detallePedidoActivoSql()}),
+          total=(SELECT SUM(subtotal) FROM detalle_pedido WHERE pedido_id=? AND ${detallePedidoActivoSql()}) WHERE id=?`,[id,id,id]);
         await db.execute('UPDATE pedidos_publicos SET pedido_id=? WHERE solicitud_id=?',[id,v.solicitudId]);
         await db.execute(`INSERT INTO historial_estados_pedido(pedido_id,estado,usuario_id,observacion)
           VALUES(?,'Pendiente',NULL,'Pedido recibido desde el menú público')`,[id]);

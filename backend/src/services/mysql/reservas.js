@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { transaction, requireCondition as check, positiveId } from '../../database/mysql/transaction.js';
 import { CONFIGURACION_RESERVAS, validarHorarioAtencion, validarAnticipacion } from '../../config/reservasConfig.js';
+import { mesaActivaSql } from '../../database/mysql/softDeleteMarkers.js';
 
 const estados = ['Pendiente', 'Confirmada', 'Cancelada', 'Completada'];
 const activa = estado => ['Pendiente', 'Confirmada'].includes(estado);
@@ -74,7 +75,7 @@ export function reservaService(pool) {
   const bloquearMesas = db => db.query('SELECT id FROM mesas ORDER BY id FOR UPDATE');
   const asignar = async (db, numero, datos, excluir = 0) => {
     if (numero === null || numero === undefined || numero === '') return null;
-    const [[mesa]] = await db.execute('SELECT * FROM mesas WHERE numero=?', [positiveId(numero)]);
+    const [[mesa]] = await db.execute(`SELECT * FROM mesas WHERE numero=? AND ${mesaActivaSql()}`, [positiveId(numero)]);
     check(mesa, 'La mesa no existe', 404);
     check(mesa.capacidad >= datos.comensales, 'La mesa no tiene suficiente capacidad');
     if (activa(datos.estado ?? 'Pendiente')) {
@@ -225,7 +226,8 @@ export function reservaService(pool) {
       const validacion = validarHorarioAtencion(fecha, hora);
       check(validacion.valido, validacion.mensaje);
       return transaction(pool, async db => {
-        const [mesas] = await db.query('SELECT id,numero,capacidad,ubicacion FROM mesas ORDER BY numero');
+        const [mesas] = await db.query(`SELECT id,numero,capacidad,ubicacion FROM mesas
+          WHERE ${mesaActivaSql()} ORDER BY numero`);
         const [reservas] = await db.execute(`SELECT mesa_id,TIME_FORMAT(hora,'%H:%i') hora FROM reservas
           WHERE fecha=? AND mesa_id IS NOT NULL AND estado IN ('Pendiente','Confirmada')`, [fecha]);
         const ocupadas = new Set(reservas.filter(r => seSuperponen(r.hora, hora)).map(r => r.mesa_id));

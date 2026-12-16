@@ -4,6 +4,7 @@ import { pool, getMySQLConnection } from '../database/mysql/pool.js';
 import { pedidoService } from '../services/mysql/pedidos.js';
 import { CATEGORIAS_BEBIDAS, esPedidoSoloBebidas, filtrarPedidoParaCocina } from '../services/mysql/categorias.js';
 import { requireCondition as ensure, positiveId } from '../database/mysql/transaction.js';
+import { detallePedidoActivoSql } from '../database/mysql/softDeleteMarkers.js';
 
 const service = pedidoService(pool);
 const publicos = pedidosPublicosService(pool);
@@ -54,7 +55,7 @@ export async function consultarPedidos(c, filtros = {}, orden = 'desc') {
       SELECT 1 FROM detalle_pedido dc
       JOIN productos pc ON pc.id=dc.producto_id
       JOIN categorias cc ON cc.id=pc.categoria_id
-      WHERE dc.pedido_id=p.id
+      WHERE dc.pedido_id=p.id AND ${detallePedidoActivoSql('dc.')}
         AND LOWER(TRIM(cc.nombre)) NOT IN (${categoriasBebidas.map(() => '?').join(',')})
     )`);
     valores.push(...categoriasBebidas);
@@ -79,7 +80,8 @@ export async function consultarPedidos(c, filtros = {}, orden = 'desc') {
   const [detalles]=await c.execute(
     `SELECT d.*,pr.nombre nombre_actual,pr.precio precio_actual,cat.nombre categoria
      FROM detalle_pedido d JOIN productos pr ON pr.id=d.producto_id
-     JOIN categorias cat ON cat.id=pr.categoria_id WHERE d.pedido_id IN (${marcas}) ORDER BY d.pedido_id,d.orden`,ids
+     JOIN categorias cat ON cat.id=pr.categoria_id WHERE d.pedido_id IN (${marcas})
+       AND ${detallePedidoActivoSql('d.')} ORDER BY d.pedido_id,d.orden`,ids
   );
   const [eventos]=await c.execute(
     `SELECT h.*,u.nombre,u.apellido FROM historial_estados_pedido h LEFT JOIN usuarios u ON u.id=h.usuario_id

@@ -20,7 +20,7 @@ export const obtenerComprasPendientes = manejar(async(req,res)=>res.json(await s
 export const reporteComprasPorProveedor = manejar(async(req,res)=>res.json(await service.reporte(usuario(req),req.query)));
 export const crearCompra = manejar(async(req,res)=>res.status(201).json({mensaje:'Compra registrada exitosamente',compra:await service.crear(usuario(req),(req.body || {}))}));
 export const actualizarCompra = manejar(async(req,res)=>res.json({mensaje:'Compra actualizada correctamente',compra:await service.actualizar(usuario(req),req.params.id,(req.body || {}))}));
-export const eliminarCompra = manejar(async(req,res)=>res.json({mensaje:'Compra eliminada correctamente',compra:await service.eliminar(usuario(req),req.params.id)}));
+export const eliminarCompra = manejar(async(req,res)=>res.json({mensaje:'Compra cancelada; se conservaron sus datos e historial',compra:await service.eliminar(usuario(req),req.params.id)}));
 export const registrarRecepcion = manejar(async(req,res)=>res.json({mensaje:'Recepción registrada exitosamente',compra:await service.recibir(usuario(req),req.params.id,(req.body || {}))}));
 export const registrarRecepcionCompra = registrarRecepcion;
 export const registrarPagoCompra = manejar(async(req,res)=>res.json({mensaje:'Pago registrado correctamente',compra:await service.pagar(usuario(req),req.params.id,(req.body || {}))}));

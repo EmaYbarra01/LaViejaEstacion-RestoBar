@@ -1,0 +1,217 @@
+.employee-content:has(.caja-carta-container) > .employee-content-heading {
+  display: none;
+}
+
+.caja-carta-container {
+  min-height: calc(100vh - 150px);
+  padding: 1.25rem 1.5rem 2rem;
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.caja-carta-header,
+.caja-carta-toolbar,
+.caja-carta-table-wrapper {
+  max-width: 1540px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.caja-carta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.caja-carta-header h1 {
+  margin: 0;
+  color: #111827;
+  font-size: 1.7rem;
+}
+
+.caja-carta-header p {
+  margin: 0.3rem 0 0;
+  color: #111827;
+}
+
+.caja-carta-count {
+  flex: 0 0 auto;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #bbdfc8;
+  border-radius: 999px;
+  background: #eaf8ee;
+  color: #111827;
+  font-weight: 650;
+}
+
+.caja-carta-toolbar {
+  margin-bottom: 1rem;
+}
+
+.caja-carta-search {
+  display: grid;
+  max-width: 460px;
+  gap: 0.35rem;
+  color: #111827;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.caja-carta-search input {
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+}
+
+.caja-carta-search input::placeholder {
+  color: #111827;
+  opacity: 1;
+}
+
+.caja-carta-table-wrapper {
+  overflow: auto;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(31, 41, 55, 0.04);
+}
+
+.caja-carta-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #111827;
+}
+
+.caja-carta-table th,
+.caja-carta-table td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.caja-carta-table th {
+  background: #f1f5f9;
+  color: #111827;
+  font-size: 0.83rem;
+}
+
+.caja-carta-table td {
+  color: #111827;
+}
+
+.caja-carta-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.caja-carta-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.caja-carta-status.disponible {
+  background: #e6f4eb;
+  color: #14532d;
+}
+
+.caja-carta-status.no-disponible {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.caja-carta-error {
+  display: flex;
+  max-width: 1540px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 auto 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.caja-carta-error button {
+  min-height: 40px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #7f1d1d;
+  border-radius: 7px;
+  background: #fff;
+  color: #7f1d1d;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.employee-panel-night .caja-carta-container {
+  background: #211b19;
+  color: #f3e7cd;
+}
+
+.employee-panel-night .caja-carta-header h1,
+.employee-panel-night .caja-carta-header p,
+.employee-panel-night .caja-carta-search,
+.employee-panel-night .caja-carta-count,
+.employee-panel-night .caja-carta-table,
+.employee-panel-night .caja-carta-table th,
+.employee-panel-night .caja-carta-table td {
+  color: #f3e7cd;
+}
+
+.employee-panel-night .caja-carta-count,
+.employee-panel-night .caja-carta-table-wrapper {
+  border-color: rgba(201, 169, 106, 0.24);
+  background: #382a26;
+}
+
+.employee-panel-night .caja-carta-search input {
+  border-color: rgba(201, 169, 106, 0.34);
+  background: #2f2320;
+  color: #f3e7cd;
+}
+
+.employee-panel-night .caja-carta-search input::placeholder {
+  color: #f3e7cd;
+}
+
+.employee-panel-night .caja-carta-table th,
+.employee-panel-night .caja-carta-table td {
+  border-bottom-color: rgba(201, 169, 106, 0.2);
+  background: #382a26;
+}
+
+.employee-panel-night .caja-carta-status.disponible {
+  background: #293d32;
+  color: #d7f0df;
+}
+
+.employee-panel-night .caja-carta-status.no-disponible {
+  background: #4b3027;
+  color: #ffd9d4;
+}
+
+@media (max-width: 600px) {
+  .caja-carta-container {
+    padding: 1rem 0.75rem 1.5rem;
+  }
+
+  .caja-carta-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .caja-carta-table {
+    min-width: 560px;
+  }
+}

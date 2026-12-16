@@ -38,12 +38,15 @@ function booleano(valor, nombre) {
   return valor;
 }
 function datosPublicos(p) {
+  const habilitado = Number(p.disponible) === 1;
   return {
     _id: String(p.id), id: String(p.id), nombre: p.nombre,
     descripcion: p.descripcion, categoria: p.categoria,
     precio: Number(p.precio), costo: Number(p.costo), stock: Number(p.stock),
     stockMinimo: Number(p.stock_minimo), unidadMedida: p.unidad_medida,
-    disponible: Number(p.stock) > 0, imagenUrl: p.imagen_url,
+    disponible: habilitado && Number(p.stock) > 0,
+    habilitado,
+    imagenUrl: p.imagen_url,
     codigo: p.codigo, createdAt: p.created_at, updatedAt: p.updated_at,
     margen: Number(p.costo) > 0
       ? ((Number(p.precio) - Number(p.costo)) / Number(p.costo) * 100).toFixed(2) : 0,
@@ -51,11 +54,13 @@ function datosPublicos(p) {
   };
 }
 function datosMenu(p) {
+  const habilitado = Number(p.disponible) === 1;
   return {
     _id: String(p.id), id: String(p.id), nombre: p.nombre,
     descripcion: p.descripcion, categoria: p.categoria,
     precio: Number(p.precio), imagenUrl: p.imagen_url,
-    disponible: Number(p.stock) > 0, stock: Number(p.stock),
+    disponible: habilitado && Number(p.stock) > 0,
+    stock: Number(p.stock),
   };
 }
 async function autorizar(req, c) {
@@ -125,9 +130,9 @@ async function preparar(body, c, anterior) {
     stock: decimal(body.stock ?? anterior?.stock ?? 0, 'Stock', 3, 9),
     stockMinimo: decimal(body.stockMinimo ?? anterior?.stock_minimo ?? 0, 'Stock mínimo', 3, 9),
     unidad: body.unidadMedida ?? anterior?.unidad_medida ?? 'Unidad',
-    disponible: Number(body.stock ?? anterior?.stock ?? 0) > 0
-      ? true
-      : booleano(body.disponible ?? Boolean(anterior?.disponible ?? true), 'Disponible'),
+    disponible: body.disponible === undefined
+      ? (anterior ? Number(anterior.disponible) === 1 : true)
+      : booleano(body.disponible, 'Disponible'),
     imagen: texto(body.imagenUrl ?? anterior?.imagen_url ?? '/images/productos/default.jpg', 'Imagen', 500),
     codigo: body.codigo === undefined ? (anterior?.codigo ?? null)
       : (texto(body.codigo, 'Código', 100) || null),
@@ -149,7 +154,9 @@ export const obtenerProductos = manejar(async (req, c) => {
   if (query.categoria) { where.push('c.nombre = ?'); params.push(texto(query.categoria, 'Categoría', 80, true)); }
   if (query.disponible !== undefined) {
     if (!['true', 'false'].includes(query.disponible)) throw errorPeticion('Filtro disponible inválido');
-    where.push('p.disponible = ?'); params.push(query.disponible === 'true');
+    where.push(query.disponible === 'true'
+      ? '(p.disponible = TRUE AND p.stock > 0)'
+      : '(p.disponible = FALSE OR p.stock <= 0)');
   }
   if (query.necesitaReposicion === 'true') where.push('p.stock <= p.stock_minimo');
   const [rows] = await c.execute(
@@ -162,7 +169,7 @@ export const obtenerUnProducto = manejar(async (req, c) => ({
 }));
 export const obtenerProductosPorCategoria = manejar(async (req, c) => {
   const [rows] = await c.execute(
-    `${SELECT_PRODUCTOS} WHERE c.nombre = ? AND p.disponible = TRUE ORDER BY p.nombre`,
+    `${SELECT_PRODUCTOS} WHERE c.nombre = ? AND p.disponible = TRUE AND p.stock > 0 ORDER BY p.nombre`,
     [texto(req.params.categoria, 'Categoría', 80, true)]
   );
   return { body: rows.map(datosMenu) };
@@ -219,8 +226,12 @@ export const eliminarProducto = manejar(async (req, c) => {
   await autorizar(req, c);
   const id = idValido(req.params.id);
   const producto = datosPublicos(await buscar(c, id, true));
-  await c.execute('DELETE FROM productos WHERE id=?', [id]);
-  return { body: { mensaje: 'Producto eliminado correctamente', producto }, notificar: { ...producto, disponible: false } };
+  await c.execute('UPDATE productos SET disponible=FALSE WHERE id=?', [id]);
+  const desactivado = datosPublicos(await buscar(c, id));
+  return {
+    body: { mensaje: 'Producto desactivado; se conservaron sus datos e historial', producto: desactivado },
+    notificar: { ...desactivado, disponible: false },
+  };
 }, true);
 export const actualizarStock = manejar(async (req, c) => {
   const usuario = await autorizar(req, c);
@@ -236,9 +247,8 @@ export const actualizarStock = manejar(async (req, c) => {
   }
   const cambio = operacion === 'restar' ? '-' + cantidad : cantidad;
   await c.execute(
-    `UPDATE productos SET disponible=(stock+CAST(? AS DECIMAL(12,3)) > 0),
-     stock=stock+CAST(? AS DECIMAL(12,3)) WHERE id=?`,
-    [cambio,cambio,id]
+    'UPDATE productos SET stock=stock+CAST(? AS DECIMAL(12,3)) WHERE id=?',
+    [cambio,id]
   );
   await c.execute(
     `INSERT INTO movimientos_stock(producto_id,cantidad,motivo,registrado_por_id)

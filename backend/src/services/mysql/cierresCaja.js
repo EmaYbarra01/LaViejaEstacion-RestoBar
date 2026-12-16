@@ -1,4 +1,5 @@
 import { transaction, actor, positiveId, nextNumber, requireCondition as ensure } from '../../database/mysql/transaction.js';
+import { movimientoCajaActivoSql, MOVIMIENTO_CAJA_INACTIVO_PREFIX } from '../../database/mysql/softDeleteMarkers.js';
 
 export const TURNOS = ['Mañana', 'Tarde', 'Noche', 'Completo'];
 export const ROLES_CAJA = ['Cajero', 'Gerente', 'SuperAdministrador'];
@@ -53,18 +54,41 @@ function desglose(valor) {
 }
 async function guardarDesglose(c, id, valor) {
   const filas = desglose(valor);
-  await c.execute('DELETE FROM desglose_caja WHERE cierre_id=?', [id]);
-  for (const [nominal, cantidad] of filas) await c.execute('INSERT INTO desglose_caja(cierre_id,denominacion,cantidad) VALUES(?,?,?)', [id, nominal, cantidad]);
+  const [existentes] = await c.execute('SELECT denominacion FROM desglose_caja WHERE cierre_id=? FOR UPDATE', [id]);
+  const nuevas = new Map(filas.map(([nominal,cantidad]) => [Number(nominal),cantidad]));
+  const existentesPorValor = new Set(existentes.map(fila => Number(fila.denominacion)));
+  for (const fila of existentes) {
+    const nominal = Number(fila.denominacion);
+    await c.execute('UPDATE desglose_caja SET cantidad=? WHERE cierre_id=? AND denominacion=?',
+      [nuevas.get(nominal) ?? 0,id,nominal]);
+  }
+  for (const [nominal,cantidad] of filas) {
+    if (!existentesPorValor.has(Number(nominal))) {
+      await c.execute('INSERT INTO desglose_caja(cierre_id,denominacion,cantidad) VALUES(?,?,?)', [id,nominal,cantidad]);
+    }
+  }
 }
 async function guardarMovimientos(c, id, tipo, entradas) {
   ensure(Array.isArray(entradas) && entradas.length <= 1000, 'Lista de movimientos inválida');
-  await c.execute('DELETE FROM movimientos_caja WHERE cierre_id=? AND tipo=?', [id, tipo]);
-  for (const entrada of entradas) {
+  const [existentes] = await c.execute(`SELECT m.* FROM movimientos_caja m
+    WHERE m.cierre_id=? AND m.tipo=? AND ${movimientoCajaActivoSql('m.')}
+    ORDER BY m.id FOR UPDATE`, [id,tipo]);
+  const validas = entradas.map(entrada => {
     ensure(entrada && typeof entrada === 'object', 'Movimiento inválido');
     const concepto = texto(entrada.concepto, 'Concepto', 255), monto = dinero(entrada.monto, 'Movimiento');
     ensure(concepto && monto > 0, 'Cada movimiento requiere concepto y monto mayor a cero');
+    const comprobante = texto(entrada.comprobante ?? '', 'Comprobante', 255);
+    ensure(!comprobante.startsWith(MOVIMIENTO_CAJA_INACTIVO_PREFIX), 'Comprobante reservado para control interno');
+    return {concepto,monto,comprobante,fecha:entrada.fecha ? fechaCaja(entrada.fecha) : new Date()};
+  });
+  for (const existente of existentes) {
+    await c.execute(`INSERT INTO movimientos_caja(cierre_id,tipo,concepto,monto,comprobante)
+      VALUES(?,?,'Movimiento inactivado',0.01,?)`,
+    [id,tipo,`${MOVIMIENTO_CAJA_INACTIVO_PREFIX}${existente.id}`]);
+  }
+  for (const entrada of validas) {
     await c.execute(`INSERT INTO movimientos_caja(cierre_id,tipo,concepto,monto,comprobante,fecha)
-      VALUES(?,?,?,?,?,?)`, [id, tipo, concepto, monto, texto(entrada.comprobante ?? '', 'Comprobante', 255), entrada.fecha ? fechaCaja(entrada.fecha) : new Date()]);
+      VALUES(?,?,?,?,?,?)`, [id,tipo,entrada.concepto,entrada.monto,entrada.comprobante,entrada.fecha]);
   }
 }
 async function conciliar(c, id, estado) {
@@ -72,9 +96,10 @@ async function conciliar(c, id, estado) {
     COALESCE(SUM(IF(pg.metodo_pago='Efectivo',pg.monto_aplicado,0)),0) efectivo,
     COALESCE(SUM(p.descuento_monto),0) descuentos
     FROM cierre_pagos cp JOIN pagos_pedido pg ON pg.id=cp.pago_id JOIN pedidos p ON p.id=pg.pedido_id WHERE cp.cierre_id=?`, [id]);
-  const [[mov]] = await c.execute(`SELECT COALESCE(SUM(IF(tipo='Gasto',monto,0)),0) gastos,
-    COALESCE(SUM(IF(tipo='Ingreso',monto,0)),0) ingresos FROM movimientos_caja WHERE cierre_id=?`, [id]);
-  const [[billetes]] = await c.execute('SELECT COUNT(*) cantidad,COALESCE(SUM(total),0) total FROM desglose_caja WHERE cierre_id=?', [id]);
+  const [[mov]] = await c.execute(`SELECT COALESCE(SUM(IF(m.tipo='Gasto',m.monto,0)),0) gastos,
+    COALESCE(SUM(IF(m.tipo='Ingreso',m.monto,0)),0) ingresos FROM movimientos_caja m
+    WHERE m.cierre_id=? AND ${movimientoCajaActivoSql('m.')}`, [id]);
+  const [[billetes]] = await c.execute('SELECT COUNT(*) cantidad,COALESCE(SUM(total),0) total FROM desglose_caja WHERE cierre_id=? AND cantidad>0', [id]);
   const [[caja]] = await c.execute('SELECT efectivo_contado FROM cierres_caja WHERE id=?', [id]);
   ensure(!billetes.cantidad || Number(billetes.total) === Number(caja.efectivo_contado), 'El desglose de billetes no coincide con el efectivo contado');
   const [[saldos]] = await c.execute(`SELECT monto_inicial + CAST(? AS DECIMAL(12,2)) + CAST(? AS DECIMAL(12,2)) - CAST(? AS DECIMAL(12,2)) esperado,

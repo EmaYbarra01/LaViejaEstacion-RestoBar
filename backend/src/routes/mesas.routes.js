@@ -2,7 +2,7 @@ import { Router } from 'express';
 import {
   obtenerMesas, obtenerUnaMesa, obtenerMesasPorEstado,
   obtenerMesasPorUbicacion, crearMesa, actualizarMesa,
-  eliminarMesa, cambiarEstadoMesa, obtenerMesasDisponibles,
+  eliminarMesa, activarMesa, cambiarEstadoMesa, obtenerMesasDisponibles,
   obtenerMesasLibres, obtenerMesasOcupadas, obtenerCuentaMesa,
 } from '../controllers/mesas.controllers.js';
 import verificarToken from '../auth/token-verify.js';
@@ -20,5 +20,6 @@ router.get('/mesas/:id', verificarToken, obtenerUnaMesa);
 router.post('/mesas', verificarToken, verificarRol(['SuperAdministrador','Gerente']), crearMesa);
 router.put('/mesas/:id', verificarToken, verificarRol(['SuperAdministrador','Gerente']), actualizarMesa);
 router.delete('/mesas/:id', verificarToken, verificarRol(['SuperAdministrador','Gerente']), eliminarMesa);
+router.patch('/mesas/:id/activar', verificarToken, verificarRol(['SuperAdministrador','Gerente']), activarMesa);
 router.patch('/mesas/:id/estado', verificarToken, verificarRol(['Mozo','SuperAdministrador','Gerente']), cambiarEstadoMesa);
 export default router;

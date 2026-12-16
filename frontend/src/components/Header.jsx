@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { FaUtensils, FaFacebookF, FaTwitter, FaTripadvisor, FaBars, FaTimes, FaUser, FaSignOutAlt, FaMoon, FaSun } from 'react-icons/fa';
+import { FaFacebookF, FaTwitter, FaTripadvisor, FaBars, FaTimes, FaUser, FaSignOutAlt, FaMoon, FaSun } from 'react-icons/fa';
 import './Header.css';
 import useUserStore from '../store/useUserStore';
 
@@ -23,8 +23,9 @@ export default function Header({ isNightMode, onToggleNightMode }) {
   return (
     <header className="modern-header">
       <div className="header-container">
-        {/* Logo */}
-        <div className="header-logo" onClick={() => navigate('/')}> <FaUtensils className="logo-icon" /> </div>
+        <Link to="/" className="header-logo" aria-label="Ir al inicio">
+          <img src="/logo.svg" alt="La Vieja Estación" />
+        </Link>
         {/* Mobile Menu Toggle */}
         <button
           type="button"

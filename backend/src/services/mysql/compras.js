@@ -128,9 +128,21 @@ async function insertarDetalles(db, compra, datos) {
     (compra_id,producto_id,nombre_historico,cantidad,unidad_medida,factor_stock,precio_unitario,subtotal) VALUES(?,?,?,?,?,?,?,?)`,
     [compra,p.id,p.nombre,sqlDecimal(p.cantidad,3),p.unidad,p.factor===null?null:sqlDecimal(p.factor,3),sqlDecimal(p.precio,2),sqlDecimal(p.subtotal,2)]);
 }
+async function insertarCompra(db, usuario, datos, prov, observaciones=datos.observaciones) {
+  const numero=await nextNumber(db,'compra');
+  const [r]=await db.execute(`INSERT INTO compras(numero_compra,proveedor_id,proveedor_nombre_historico,registrado_por_id,
+    subtotal,iva_porcentaje,iva_monto,total,metodo_pago,numero_factura,observaciones) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+    [numero,prov,datos.proveedor.nombre,usuario,sqlDecimal(datos.subtotal,2),sqlDecimal(datos.porcentaje,2),
+      sqlDecimal(datos.iva,2),sqlDecimal(datos.total,2),datos.metodo,datos.factura,observaciones]);
+  await insertarDetalles(db,r.insertId,datos);
+  return r.insertId;
+}
 async function seleccionar(db, query={}) {
   const filtros=[], args=[];
+  const incluirCanceladas=query.incluirCanceladas===true || query.incluirCanceladas==='true';
+  check(query.incluirCanceladas===undefined || ['true','false',true,false].includes(query.incluirCanceladas),'incluirCanceladas inválido');
   if (query.estado) { check(estados.includes(query.estado),'Estado inválido'); filtros.push('c.estado=?'); args.push(query.estado); }
+  else if (!incluirCanceladas) filtros.push("c.estado<>'Cancelada'");
   if (query.proveedor) { filtros.push('LOCATE(LOWER(?),LOWER(c.proveedor_nombre_historico))>0'); args.push(texto(query.proveedor,200,'Proveedor')); }
   if (query.fechaInicio) { filtros.push('c.fecha_compra>=?'); args.push(`${validarFecha(query.fechaInicio)} 03:00:00`); }
   if (query.fechaFin) { filtros.push('c.fecha_compra<DATE_ADD(?,INTERVAL 1 DAY)'); args.push(`${validarFecha(query.fechaFin)} 03:00:00`); }
@@ -153,8 +165,9 @@ export function comprasService(pool) {
   const sinMovimientos = async (db,c) => {
     check(c.estado==='Pendiente','Solo se modifica o elimina una compra Pendiente');
     const [[r]]=await db.execute(`SELECT (SELECT COUNT(*) FROM recepciones_compra r JOIN detalle_compra d ON d.id=r.detalle_compra_id WHERE d.compra_id=?) recepciones,
-      (SELECT COUNT(*) FROM pagos_compra WHERE compra_id=?) pagos`,[c.id,c.id]);
-    check(!Number(r.recepciones) && !Number(r.pagos),'Una compra con recepciones o pagos no admite esta operación');
+      (SELECT COUNT(*) FROM pagos_compra WHERE compra_id=?) pagos,
+      (SELECT COUNT(*) FROM detalle_compra WHERE compra_id=? AND cantidad_recibida>0) cantidades_recibidas`,[c.id,c.id,c.id]);
+    check(!Number(r.recepciones) && !Number(r.pagos) && !Number(r.cantidades_recibidas),'Una compra con recepciones o pagos no admite esta operación');
   };
   return {
     listar:(usuario,query)=>operar(usuario,db=>seleccionar(db,query)),
@@ -163,12 +176,8 @@ export function comprasService(pool) {
       const v=validarCompra(datos);
       await prepararProductos(db,v);
       const prov=await proveedorId(db,v.proveedor);
-      const numero=await nextNumber(db,'compra');
-      const [r]=await db.execute(`INSERT INTO compras(numero_compra,proveedor_id,proveedor_nombre_historico,registrado_por_id,
-        subtotal,iva_porcentaje,iva_monto,total,metodo_pago,numero_factura,observaciones) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
-        [numero,prov,v.proveedor.nombre,usuario,sqlDecimal(v.subtotal,2),sqlDecimal(v.porcentaje,2),sqlDecimal(v.iva,2),sqlDecimal(v.total,2),v.metodo,v.factura,v.observaciones]);
-      await insertarDetalles(db,r.insertId,v);
-      return leer(db,r.insertId);
+      const id=await insertarCompra(db,usuario,v,prov);
+      return leer(db,id);
     }),
     actualizar:(usuario,id,datos)=>operar(usuario,async db=>{
       const c=await bloquear(db,id); await sinMovimientos(db,c);
@@ -176,15 +185,31 @@ export function comprasService(pool) {
       const v=validarCompra({...anterior,...datos,estado:datos.estado??anterior.estado});
       await prepararProductos(db,v);
       const prov=await proveedorId(db,v.proveedor);
+      const [detalles]=await db.execute('SELECT * FROM detalle_compra WHERE compra_id=? ORDER BY id FOR UPDATE',[c.id]);
+      if(v.productos.length<detalles.length){
+        await db.execute("UPDATE compras SET estado='Cancelada' WHERE id=?",[c.id]);
+        const nuevaObservacion=`Reemplazo de compra #${c.numero_compra}. ${v.observaciones}`;
+        const nuevaId=await insertarCompra(db,usuario,v,prov,nuevaObservacion);
+        return leer(db,nuevaId);
+      }
       await db.execute(`UPDATE compras SET proveedor_id=?,proveedor_nombre_historico=?,subtotal=?,iva_porcentaje=?,iva_monto=?,total=?,metodo_pago=?,numero_factura=?,observaciones=? WHERE id=?`,
         [prov,v.proveedor.nombre,sqlDecimal(v.subtotal,2),sqlDecimal(v.porcentaje,2),sqlDecimal(v.iva,2),sqlDecimal(v.total,2),v.metodo,v.factura,v.observaciones,c.id]);
-      await db.execute('DELETE FROM detalle_compra WHERE compra_id=?',[c.id]);
-      await insertarDetalles(db,c.id,v); return leer(db,c.id);
+      for(let index=0;index<detalles.length;index++){
+        const p=v.productos[index],detalle=detalles[index];
+        await db.execute(`UPDATE detalle_compra SET producto_id=?,nombre_historico=?,cantidad=?,unidad_medida=?,factor_stock=?,precio_unitario=?,subtotal=?
+          WHERE id=? AND compra_id=?`,
+          [p.id,p.nombre,sqlDecimal(p.cantidad,3),p.unidad,p.factor===null?null:sqlDecimal(p.factor,3),
+            sqlDecimal(p.precio,2),sqlDecimal(p.subtotal,2),detalle.id,c.id]);
+      }
+      if(v.productos.length>detalles.length){
+        await insertarDetalles(db,c.id,{...v,productos:v.productos.slice(detalles.length)});
+      }
+      return leer(db,c.id);
     }),
     eliminar:(usuario,id)=>operar(usuario,async db=>{
       const c=await bloquear(db,id); await sinMovimientos(db,c); const anterior=await leer(db,id);
-      await db.execute('DELETE FROM detalle_compra WHERE compra_id=?',[c.id]);
-      await db.execute('DELETE FROM compras WHERE id=?',[c.id]); return anterior;
+      await db.execute("UPDATE compras SET estado='Cancelada' WHERE id=?",[c.id]);
+      return {...anterior,estado:'Cancelada'};
     }),
     recibir:(usuario,id,datos)=>operar(usuario,async db=>{
       const c=await bloquear(db,id);
@@ -215,8 +240,8 @@ export function comprasService(pool) {
         check(p,'Producto no encontrado',404);
         check(decimal(p.stock,3,'Stock')+delta<=maxDecimal,'Stock fuera de rango');
         await db.execute(
-          'UPDATE productos SET disponible=(stock+? > 0),stock=stock+? WHERE id=?',
-          [sqlDecimal(delta,3),sqlDecimal(delta,3),producto]
+          'UPDATE productos SET stock=stock+? WHERE id=?',
+          [sqlDecimal(delta,3),producto]
         );
         await db.execute('INSERT INTO movimientos_stock(producto_id,cantidad,motivo,registrado_por_id) VALUES(?,?,?,?)',
           [producto,sqlDecimal(delta,3),`Recepción compra #${c.numero_compra}`,usuario]);

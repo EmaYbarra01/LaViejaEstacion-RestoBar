@@ -25,7 +25,7 @@ const HomePage = ({ isNightMode, onToggleNightMode }) => {
             >
                 <img className="home-logo" src="/logo.svg" alt="La Vieja Estación" />
                 <h1 className="home-title">La Vieja Estación</h1>
-                <p className="home-subtitle">Resto - Bar</p>
+                <p className="home-subtitle">RESTO-BAR</p>
                 <p className="home-tagline">
                     “Porque alrededor de una buena mesa siempre hay algo para celebrar,
                     una historia para contar y un motivo para quedarse un rato más”
